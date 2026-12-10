@@ -1201,29 +1201,20 @@
       window.addEventListener('resize',()=>requestAnimationFrame(()=>setView(activeView)));
       setDay(current);
     };
-    async function loadGoogleMaps() {
-      try {
-        const response = await fetch('/api/maps-config',{signal:AbortSignal.timeout(8000)});
-        if (!response.ok) throw new Error('Konfigurasi Google Maps belum tersedia.');
-        const {key} = await response.json();
-        if (typeof key!=='string' || !key) throw new Error('API key Google Maps belum diatur.');
-        const googleScript = document.createElement('script');
-        googleScript.async = true;
-        const params = new URLSearchParams({key,loading:'async',callback:'initItineraryMap',language:'id'});
-        googleScript.src = `https://maps.googleapis.com/maps/api/js?${params}`;
-        googleScript.onerror = () => mapsUnavailable('Google Maps tidak termuat. Cek koneksi internet.');
-        document.head.append(googleScript);
-      } catch {
-        mapsUnavailable('Google Maps tidak tersedia. Cek GOOGLE_MAPS_API_KEY di Vercel.');
-      }
-    }
     function mapsUnavailable(message) {
       $('route-loading').hidden = true;
       $('map').setAttribute('aria-busy','false');
       $('routing-status').textContent = 'peta tidak tersedia';
       showNotice(message);
     }
-    void loadGoogleMaps();
+    // Public browser key. Restrict allowed HTTP referrers in Google Cloud.
+    const googleScript = document.createElement('script');
+    googleScript.async = true;
+    const mapsParams = new URLSearchParams({key:'AIzaSyCt1oYwvqiH5ao9T6YAOI3LY_neBcLz7Hs',loading:'async',callback:'initItineraryMap',language:'id'});
+    googleScript.src = `https://maps.googleapis.com/maps/api/js?${mapsParams}`;
+    googleScript.onerror = () => mapsUnavailable('Google Maps tidak termuat. Cek koneksi internet.');
+    window.gm_authFailure = () => mapsUnavailable('Google Maps menolak API key. Cek izin API dan domain di Google Cloud.');
+    document.head.append(googleScript);
   </script>
 </body>
 </html>
