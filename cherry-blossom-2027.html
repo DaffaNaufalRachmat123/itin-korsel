@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cherry Blossom 2027 · Peta Itinerary</title>
+  <style>
+    :root{color-scheme:light;--ink:#28242a;--muted:#605660;--accent:#9b3658;--edge:#e7dce2;--paper:#fffdfd}
+    *{box-sizing:border-box} body{margin:0;background:#f9f2f5;color:var(--ink);font:14px/1.35 system-ui,-apple-system,sans-serif}
+    button{font:inherit;cursor:pointer;color:inherit} button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .page{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;padding:14px 18px 16px}
+    .top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 20px}
+    .eyebrow,.kicker{color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;margin:0 0 3px}
+    h1,h2,p{margin:0} h1{font-size:clamp(21px,2.5vw,32px);letter-spacing:-.035em;line-height:1.05}
+    .dates,.sync{display:flex;gap:5px;flex-wrap:wrap}.sync{align-items:center}.sync button,.dates button,.view button{border:1px solid var(--edge);background:var(--paper);border-radius:8px;padding:7px 10px;font-weight:650;white-space:nowrap}.sync button{color:var(--accent)}.sync-status{max-width:260px;font-size:11px;color:var(--muted)}
+    .dates button[aria-pressed=true],.view button[aria-pressed=true]{color:white;background:var(--accent);border-color:var(--accent)}
+    .layout{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) minmax(308px,28%);gap:12px}
+    .map-panel,.sidebar{position:relative;border:1px solid var(--edge);border-radius:16px;overflow:hidden;background:var(--paper)}
+    #map,#detail{width:100%;height:100%;background:#e6eef1}.inset{position:absolute;bottom:29px;left:12px;width:clamp(225px,34%,360px);height:clamp(135px,37%,325px);z-index:500;border:2px solid white;border-radius:12px;overflow:hidden;box-shadow:0 4px 19px #31252e35}
+    .inset[hidden]{display:none}.inset-title,.view,.legend,.notice{position:absolute;z-index:510;background:var(--paper);border:1px solid var(--edge);border-radius:8px;box-shadow:0 2px 8px #31252e18}
+    .inset-title{top:5px;left:5px;padding:4px 7px;font-size:10px;font-weight:800;pointer-events:none}
+    .view{top:10px;right:10px;display:flex;gap:3px;padding:3px}.view[hidden]{display:none}.view button{padding:4px 8px;font-size:11px}
+    .legend{right:10px;bottom:25px;padding:5px 8px;font-size:10px;color:var(--muted);max-width:85%}.route-issues{max-height:24vh;overflow:auto}.route-issues summary{cursor:pointer}.route-issues ul{padding-left:16px;margin:5px 0}
+    .route-loading{position:absolute;z-index:520;top:56px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;padding:8px 12px;border:1px solid var(--edge);border-radius:999px;background:var(--paper);box-shadow:0 2px 8px #31252e24;font-size:12px}.route-loading[hidden]{display:none}.route-loading::before{content:'';width:12px;height:12px;border:2px solid var(--edge);border-top-color:var(--accent);border-radius:50%;animation:route-spin .75s linear infinite}@keyframes route-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.route-loading::before{animation:none}}
+    .notice{left:54px;top:12px;padding:6px 9px;font-size:11px;max-width:60%}.notice[hidden]{display:none}
+    .sidebar{padding:12px 14px;display:flex;flex-direction:column;min-height:0}.side-head{padding-bottom:8px}.side-head h2{font-size:20px;line-height:1.15;letter-spacing:-.025em}.side-head p:last-child{margin-top:3px;color:var(--muted);font-size:11px}
+    .columns,.stop{display:grid;grid-template-columns:24px 43px minmax(0,1fr);align-items:center;gap:6px;text-align:left}.columns{color:var(--muted);font-size:9px;text-transform:uppercase;font-weight:800;letter-spacing:.07em;padding:3px 4px;border-bottom:1px solid var(--edge)}
+    #stops{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;min-height:0}.stop{width:100%;border:0;border-bottom:1px solid var(--edge);background:transparent;padding:clamp(2px,.62vh,7px) 4px;font-size:12px;line-height:1.15;min-height:23px}.stop:hover,.stop[aria-pressed=true]{background:#fae8ef}.num,.pin{border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink);border:1px solid #3f323a;font-size:10px;font-weight:800}.num{width:18px;height:18px}.stop[aria-pressed=true] .num,.pin.selected{background:var(--accent);color:white;border-color:white}
+    time{color:var(--muted);font-variant-numeric:tabular-nums}.placeholder-point{font-weight:700;color:var(--accent)}
+    .sidebar footer{padding-top:7px;margin-top:auto;color:var(--muted);font-size:10px}
+    .info{margin-top:8px;border-top:1px solid var(--edge);padding-top:7px}.info h3{font-size:10px;margin:0 0 4px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+    .budget-values{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}.budget-values span+span{color:var(--muted)}.info small{display:block;margin-top:2px;color:var(--muted);font-size:10px}
+    .route-key{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted)}.route-key span{white-space:nowrap}.route-key i{display:inline-block;vertical-align:middle;width:16px;margin-right:4px;border-top:3px solid currentColor}
+    .place-popup{width:min(238px,62vw);font:12px/1.35 system-ui,sans-serif;color:var(--ink)}.place-popup h3{font-size:13px;margin:0 0 5px}.place-popup figure{margin:0}.place-photo{display:block;width:100%;height:114px;object-fit:cover;border-radius:6px;background:#f7edf1}.place-popup figcaption,.place-popup p{font-size:10px;margin:4px 0;color:var(--muted)}.place-popup a{color:#72405b}
+    @media(min-width:750px) and (max-height:620px){.page{gap:7px;padding:8px 10px}.layout{gap:7px}.sidebar{padding:7px 9px}.side-head{padding-bottom:3px}.stop{padding-block:1px;min-height:21px}.sidebar footer{padding-top:4px}}
+    @media(max-width:749px){.page{height:auto;min-height:100dvh;padding:9px;gap:8px}.top{gap:7px}.dates{gap:3px}.dates button{font-size:11px;padding:5px 7px}.layout{grid-template-columns:1fr;gap:8px}.map-panel{height:clamp(250px,45dvh,430px)}.inset{width:41%;height:40%;bottom:20px;left:6px}.legend{bottom:19px}.sidebar{padding:8px 10px}.stop{padding-block:2px}.side-head h2{font-size:17px}}
+    @media print{@page{size:landscape;margin:6mm}.page{height:185mm;padding:0}.dates,.view{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="top">
+      <div><p class="eyebrow">Korea Selatan · 25–31 Maret 2027</p><h1>Cherry Blossom 2027</h1></div>
+      <nav class="dates" id="dates" aria-label="Pilih tanggal itinerary"></nav>
+      <div class="sync"><button id="sync-button" type="button">↻ Sinkronisasi</button><p class="sync-status" id="sync-status" role="status"></p></div>
+    </header>
+    <div class="layout">
+      <section class="map-panel" aria-label="Peta rute harian">
+        <div id="map" aria-label="Peta utama"></div>
+        <div class="view" id="views" aria-label="Cakupan peta" hidden></div>
+        <div class="inset" id="inset" hidden><div id="detail" aria-label="Peta detail"></div><span class="inset-title" id="inset-title"></span></div>
+        <p class="notice" id="notice" role="status" hidden></p>
+        <p class="route-loading" id="route-loading" role="status" hidden></p>
+        <div class="legend"><p role="status">Rute darat: <span id="routing-status">menunggu peta</span></p><details class="route-issues" id="route-issues" hidden><summary>Segmen yang perlu dicek</summary><ul id="route-issue-list"></ul></details></div>
+      </section>
+      <aside class="sidebar" aria-labelledby="day-title">
+        <header class="side-head"><p class="kicker" id="day-date"></p><h2 id="day-title" aria-live="polite"></h2><p id="day-count"></p></header>
+        <div class="columns" aria-hidden="true"><span>No.</span><span>Jam</span><span>Nama tempat</span></div>
+        <ol id="stops" aria-label="Destinasi sesuai urutan"></ol>
+        <section class="info" aria-labelledby="budget-title"><h3 id="budget-title">Total budget · Excel</h3><p class="budget-values" id="budget-values"></p><small>Subtotal kolom terpisah, bukan dijumlahkan. Sel kosong tidak dihitung.</small></section>
+        <section class="info" aria-labelledby="route-key-title"><h3 id="route-key-title">Info warna rute</h3><div class="route-key" id="route-key"></div><small id="route-note"></small></section>
+         <footer>Panah menunjukkan arah perjalanan kereta. Klik garis untuk sumber dan status jadwal. <b class="placeholder-point">*</b> = lokasi perkiraan.</footer>
+      </aside>
+    </div>
+  </main>
+  <script src="./rail-shapes.js"></script>
+  <script src="./walking-shapes.js"></script>
+  <script src="./metro-preview.js"></script>
+  <script>
+    'use strict';
+    const icn = [37.4492,126.4504], seoul = [37.5547,126.9707], busan = [35.1152,129.0416];
+    const choryang = [35.1210,129.0406], hongdae = [37.5572,126.9237], cgk = [-6.1220,106.6521];
+    // [jam, nama tempat, koordinat, perkiraan]. Transport tanpa tujuan baru tidak menjadi stop tambahan.
+    let days = [
+      {date:25, weekday:'Kamis', title:'Incheon → Busan', inset:'Busan · detail', detail:[2,9], scope:[0,9], regions:[['Busan',2,9]],
+        stops:[
+          ['06:50','Incheon Airport (ICN) · landing',icn,true],
+          ['10:00','Seoul Station · transit AREX → KTX',seoul],
+          ['13:45','Busan Station · tiba',busan],
+          ['14:00','Airbnb Busan · Choryang',choryang,true],
+          ['15:15','Nampo Station · Exit 7',[35.0979,129.0346]],
+          ['15:15','Yongdusan Park & Busan Tower',[35.1007,129.0325]],
+          ['17:00','Jagalchi Market',[35.0968,129.0307]],
+          ['18:30','Gwangbok-ro · ARTBOX / HBAF',[35.0994,129.0310],true],
+          ['19:35','Bupyeong Kkangtong Market',[35.1023,129.0268]],
+          ['20:50','Airbnb Busan · kembali',choryang,true]
+        ]},
+      {date:26, weekday:'Jumat', title:'Busan · Sakura & kuliner',
+        stops:[
+          ['08:00','Airbnb Busan · berangkat',choryang,true],
+          ['09:00','Gamcheon Culture Village',[35.0975,129.0107]],
+          ['12:15','Al Madina Masjid Busan · Jangnim',[35.080,128.967],true],
+          ['13:30','Asha Restaurant · Hadan',[35.1059,128.9664],true],
+          ['15:15','Daejeo Ecological Park',[35.2095,128.9830]],
+          ['17:45','Oncheoncheon Citizens Park',[35.193,129.092]],
+          ['18:45','Melbourne Cafe · Oncheoncheon',[35.1932,129.1037],true],
+          ['19:45','Hello India Al-Waha · Haeundae',[35.1622,129.1607],true],
+          ['21:30','Airbnb Busan · kembali',choryang,true]
+        ]},
+      {date:27, weekday:'Sabtu', title:'Busan → Seoul', inset:'Seoul · detail', detail:[4,10], scope:[0,10], regions:[['Busan',0,3],['Seoul',4,10]],
+        stops:[
+          ['06:30','Bukhang Waterfront Park',[35.1179,129.0506],true],
+          ['07:45','Paris Baguette / area Busan Station',[35.1147,129.0395],true],
+          ['09:15','Airbnb Busan · persiapan check-out',choryang,true],
+          ['11:40','Busan Station · KTX 11:45',busan],
+          ['14:30','Seoul Station · tiba',seoul],
+          ['15:30','Airbnb Hongdae · check-in',hongdae,true],
+          ['16:00','Namsan Cable Car / N Seoul Tower',[37.5512,126.9882]],
+          ['18:45','Myeongdong Shopping Street',[37.5624,126.9850]],
+          ['19:45','Olive Young Myeongdong',[37.5637,126.9856]],
+          ['21:00','Cheonggyecheon Stream (opsional)',[37.5691,126.9787]],
+          ['22:10','Airbnb Hongdae · kembali',hongdae,true]
+        ]},
+      {date:28, weekday:'Minggu', title:'Seoul · Istana & Yeouido',
+        stops:[
+          ['06:00','Airbnb Hongdae / area jogging',hongdae,true],
+          ['08:10','Artist Bakery · Anguk',[37.5762,126.9850]],
+          ['09:15','Gyeongbokgung Palace · Hanbok',[37.5796,126.9770]],
+          ['11:00','Bukchon Hanok Village',[37.5826,126.9830]],
+          ['12:00','Ssamziegil · Insadong',[37.5741,126.9848]],
+          ['13:00','Odarijip · Myeongdong',[37.5615,126.9845],true],
+          ['14:00','VandS Clinic · Myeongdong',[37.5640,126.9837],true],
+          ['17:15','Yeouido Hangang Park / Yunjung-ro',[37.5299,126.9233]],
+          ['18:45','The Hyundai Seoul',[37.5259,126.9285]],
+          ['21:15','Airbnb Hongdae · kembali',hongdae,true]
+        ]},
+      {date:29, weekday:'Senin', title:'Seoul · Seongsu & Jamsil',
+        stops:[
+          ['08:30','Kafe / minimarket area Hongdae',hongdae,true],
+          ['09:50','Seoul Forest Park',[37.5444,127.0374]],
+          ['11:15','Seongsu-dong',[37.5446,127.0552],true],
+          ['14:05','COEX Mall / Starfield Library',[37.5101,127.0590]],
+          ['16:15','Seokchon Lake',[37.5080,127.1005]],
+          ['19:15','Gwangjang Market',[37.5701,126.9996]],
+          ['21:35','Airbnb Hongdae · kembali',hongdae,true]
+        ]},
+      {date:30, weekday:'Selasa', title:'Seoul · Hanok & Sungai Han',
+        stops:[
+          ['08:00','Airbnb Hongdae · berangkat',hongdae,true],
+          ['09:00','Jayeondo Sogeumppang · Seongsu',[37.5417,127.0545],true],
+          ['10:30','Eunpyeong Hanok Village',[37.6411,126.9381]],
+          ['11:45','1in1jan · Eunpyeong',[37.6417,126.9379]],
+          ['13:00','Jingwansa Temple',[37.6384,126.9470]],
+          ['15:00','APM Mall · area Dongdaemun',[37.5667,127.0087],true],
+          ['18:30','Area Sungai Han · makan malam',[37.5299,126.9233],true],
+          ['20:15','Airbnb Hongdae · kembali',hongdae,true]
+        ]},
+      {date:31, weekday:'Rabu', title:'Seoul → Jakarta', scope:[0,2], regions:[['Seoul / ICN',0,2],['Jakarta',3,3]],
+        stops:[
+          ['11:00','Airbnb Hongdae · berangkat',hongdae,true],
+          ['12:15','Incheon Airport (ICN) · Terminal 1',icn],
+          ['14:50','Incheon Airport (ICN) · take-off',icn],
+          ['20:30','Soekarno–Hatta (CGK) · Terminal 3',cgk]
+        ]}
+    ];
+
+    // Jumlah kolom F dan G pada sheet Itinerary, per tanggal (termasuk baris transport).
+    // null berarti tidak ada angka di kolom mata uang tersebut, bukan biaya nol.
+    let budgets = [[2840924,204000],[749225,53800],[1740068,124950],[3594545,248700],[832082,59750],[null,55100],[3298760,null]];
+    const numbers = new Intl.NumberFormat('id-ID');
+
+    const photoFiles = {
+      icn:['b/bc','인천국제공항 (1472).jpeg'], seoul:['f/f0','Seoul-station-20181122-072342.jpg'], busan:['a/ab','Busan Station 20200523 001.jpg'],
+      choryang:['b/bb','Busan Choryang Post office.JPG'], nampo:['9/92','Nampo Station 20200523 002.jpg'], tower:['3/32','Busan Tower and Yongdusan Park 20200522 003.jpg'],
+      jagalchi:['d/d4','Jagalchi Market 20200523 019.jpg'], gwangbok:['6/64','Busan Gwangbok-ro Starting Point.jpg'], bupyeong:['1/13','Bupyeong Kkangtong Night Market.jpg'],
+      gamcheon:['e/ee','Gamcheon Houses, 2024.jpg'], jangnim:['e/ec','Busan-subway-099-Jangnim-station-entrance-4-20180401-123946.jpg'], hadan:['6/65','Busan-subway-102-Hadan-station-6-entrance.jpg'],
+      daejeo:['d/d9','Daejeo Ecological Park.jpg'], oncheon:['2/2d','Reflection in Busan Onchonchon River.jpg'], haeundae:['a/a2','Haeundae Beach in Busan.jpg'], northport:['9/94','2026 북항친수공원.png'],
+      hongdae:['d/db','Street hongdae Seoul.jpg'], namsan:['b/b5','N-Seoul-Tower and Namsan Park (26876783888).jpg'], myeongdong:['3/32','명동8길 거리 (2020.03).jpg'], cheonggye:['4/4a','Cheonggyecheon stream at sunrise with trees in Seoul.jpg'],
+      palace:['6/63','광화문 월대.jpg'], bukchon:['2/2e','Bukchon Hanok Village 01.jpg'], insadong:['5/5f','Ssamziegil.jpg'], yeouido:['1/18','Yeouido Han River Park.jpg'], hyundai:['5/5f','The Hyundai Seoul Yeoui-dong 3.jpg'],
+      forest:['f/f5','SeoulForest.jpg'], seongsu:['1/19','Seoul, Seongdong District, Seongsu (Yeonmujang-gil).jpg'], coex:['f/fe','Starfield Library COEX 20240218.jpg'], lake:['e/ea','Lotte World day view 10.jpg'],
+      gwangjang:['9/94','Gwangjang Market, Seoul 01.jpg'], eunpyeong:['5/52','Eunpyeong Hanok Village 20220725 006.jpg'], jingwansa:['b/b0','Jinkwansa 20220725 025.jpg'],
+      dongdaemun:['8/8f','Dongdaemun Design Plaza at night, Seoul, Korea.jpg'], cgk:['5/53','CGK Terminal 3 7.jpg']
+    };
+    const externalPhotos = {
+      artist:['https://seoulshopper.com/cdn/shop/articles/artist-bakery-anguk-seoul0_b98eac67-c322-44e7-95e9-1df680147c0a.jpg?v=1744951278','https://seoulshopper.com/blogs/cafe/artist-bakery-anguk-store','SeoulShopper'],
+      salt:['https://english.visitseoul.net/comm/getImage?srvcId=MEDIA&parentSn=73011&fileTy=MEDIA&fileNo=1','https://english.visitseoul.net/restaurants/saltbread-in-seaside/ENPxtexu0','Visit Seoul'],
+      onejan:['https://english.visitseoul.net/comm/getImage?srvcId=POST&parentSn=42104&fileTy=POSTTHUMB&fileNo=1','https://english.visitseoul.net/other/1in1jan/ENP042103','Visit Seoul'],
+      waha:['https://tongglobalcdn.visitkorea.or.kr/cms/resource/85/2525285_image2_1.JPG','https://english.visitkorea.or.kr/svc/contents/infoHtmlView.do?vcontsId=138341','Visit Korea'],
+      odari:['https://www.odarijip.com/wp-content/uploads/2026/06/IMG_2368-500x500.jpg','https://www.odarijip.com/?lang=en','Odarijip'],
+      olive:['https://myeongdongtown.oliveyoung.com/og_image.png','https://myeongdongtown.oliveyoung.com/','Olive Young']
+    };
+    // Prefix ~ menandai foto kawasan, bukan foto persis properti/gerai.
+    let stopPhotos = [
+      ['icn','seoul','busan','~choryang','~nampo','tower','jagalchi','~gwangbok','bupyeong','~choryang'],
+      ['~choryang','gamcheon','~jangnim','~hadan','daejeo','oncheon','~oncheon','waha','~choryang'],
+      ['northport','~busan','~choryang','busan','seoul','~hongdae','namsan','myeongdong','olive','cheonggye','~hongdae'],
+      ['~hongdae','artist','palace','bukchon','insadong','odari','~myeongdong','yeouido','hyundai','~hongdae'],
+      ['~hongdae','forest','seongsu','coex','lake','gwangjang','~hongdae'],
+      ['~hongdae','salt','eunpyeong','onejan','jingwansa','~dongdaemun','~yeouido','~hongdae'],
+      ['~hongdae','icn','icn','cgk']
+    ];
+    const photoFallbacks = {artist:'~bukchon',salt:'~seongsu',onejan:'~eunpyeong',waha:'~haeundae',odari:'~myeongdong',olive:'~myeongdong'};
+
+    // Satu aturan untuk setiap perpindahan, sesuai urutan stop. Nama jalur wajib
+    // diperiksa bila menjadi bagian penting dari itinerary (AREX, KTX, Line 1).
+    const WALK = 'WALKING', TRAIN = 'TRAIN', BUS = 'BUS', TRANSIT = 'TRANSIT', FLIGHT = 'FLIGHT';
+    const colors = {[WALK]:'#087d31',[TRAIN]:'#003bd6',[BUS]:'#b34b00',KTX:'#7900ad',AREX:'#007b8c'};
+    const reverseRailColor = '#ce004b';
+    const AREX_LINE = /arex|airport railroad|airport railway|공항철도|a\s*rex/i;
+    const KTX_LINE = /ktx/i;
+    const LINE_1 = /^(?:line\s*)?1$|(?:line\s*1\b)|1호선/i;
+    const railIds = {'KTX Gyeongbu':11214334,'AREX Express':9961460,'AREX All-stop':2911378,'Busan Subway Line 1':2201600};
+    const railSource = 'Jalur rel · © OpenStreetMap contributors';
+    const transitReference = new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'});
+    let sections = [
+      [[TRAIN,'09:15',AREX_LINE,1],[TRAIN,'11:00',KTX_LINE],WALK,[TRAIN,'15:00',LINE_1],WALK,WALK,WALK,WALK,[TRAIN,'20:30',LINE_1]],
+      [TRANSIT,TRANSIT,TRANSIT,TRANSIT,TRANSIT,WALK,[BUS,'19:30'],TRANSIT],
+      [WALK,WALK,WALK,[TRAIN,'11:45',KTX_LINE],[TRAIN,'14:30',AREX_LINE],TRANSIT,WALK,WALK,WALK,TRANSIT],
+      [TRAIN,WALK,WALK,WALK,TRAIN,WALK,TRAIN,WALK,TRAIN],
+      [TRAIN,WALK,TRAIN,TRAIN,TRAIN,TRAIN],
+      [TRAIN,TRANSIT,WALK,WALK,TRANSIT,TRANSIT,TRANSIT],
+      [[TRAIN,'11:00',AREX_LINE],null,FLIGHT]
+    ];
+    const baseDays = days, baseSections = sections, basePhotos = stopPhotos;
+    const baseActivities = [
+      ['Landing ICN & Imigrasi + Beli T-Money','Transport: ICN → Seoul Station','Train to Busan (Seoul → Busan)','Check-in / Titip Koper Airbnb Busan','Transport: Airbnb → Nampo Station','Explore Yongdusan Park & Busan Tower','Seafood Dinner','Shopping Oleh-oleh Busan','Night Market & Street Food','Transport: Bupyeong → Airbnb'],
+      ['Breakfast & Transport to Gamcheon','Explore Gamcheon Culture Village',"Friday Prayer (Jumu’ah)",'Lunch','Sakura Spot: 30-ri Cherry Blossom Road','Sakura Walk & Sunset','Coffee & Dessert','Dinner','Return to Hotel'],
+      ['Morning Jogging & Cooldown','Breakfast & Coffee','Return to Hotel, Shower & Packing','Check-out & Transport to Busan Station','Train to Seoul','Transport & Check-in','Explore Namsan & City View','Dinner & Street Food','Shopping Make Up & Skincare','Night Walk (Optional)','Return to Airbnb'],
+      ['Running around Neighbourhood','Breakfast Salt Bread / Pastries','Gyeongbokgung Palace, Hanbok Photo','Explore Bukchon Hanok Village','Explore Traditional Shopping Street','Lunch Ganjang Gejang','Transport / Registration','Sakura Spot Seoul','Shopping & Dinner','Transport: Yeouido → Airbnb Hongdae'],
+      ['Breakfast Santai','Sakura Spot Seoul: Seoul Forest Park','Shopping & Lunch di Seongsu Area','Photostop Starfield Library & COEX Mall','Sakura Spot Seoul: Seokchon Lake','Dinner & Jajan Tradisional','Transport: Gwangjang Market → Airbnb Hongdae'],
+      ['Transport: Airbnb Hongdae → Seongsu','Breakfast at Jayeondo Sogeumppang','Sightseeing at Eunpyeong Hanok Village','Lunch at 1in1jan','Sightseeing at Jingwansa Temple','Shopping at APM Mall','Closing Dinner by the River','Transport: Han River → Airbnb Hongdae'],
+      ['Heading to ICN Airport','Arrived, Immigration, and Luggage Check','Flight from ICN - CGK','Landed at CGK Airport']
+    ];
+    const baseVendors = [
+      ['Incheon Airport / CU','AREX Express Train','KTX (Korail)','17-1 Choryang-ro, 3F','Busan Subway Line 1','Yongdusan Park / Busan Tower','Jagalchi Market','ARTBOX / HBAF Almond Store','Bupyeong Kkangtong Market','Walking + Subway Line 1'],
+      ['Hotel → Gamcheon','Gamcheon Culture Village','Al Madina Masjid Busan','Asha Restaurant Hadan','Daejeo Ecological Park','Oncheoncheon Citizens Park','Melbourne Cafe','Hello India Al-Waha','Subway / Bus'],
+      ['Bukhang Waterfront Park, Busan','Paris Baguette / Cafe near Busan Station','Bukhang Waterfront Park → Airbnb Busan','Airbnb Busan → Busan Station','KTX Korail','Seoul Station → Airbnb Hongdae','Namsan Cable Car / N Seoul Tower','Myeongdong Shopping Street','Olive Young Myeongdong','Cheonggyecheon Stream','Cheonggyecheon → Airbnb Hongdae'],
+      ['Around Airbnb Hongdae','Artist Bakery Anguk','Pink Hanbok / Sonmulstory','Bukchon Hanok Village','Ssamziegil / Insadong','Odarijip Myeongdong','VandS Clinic Myeongdong','Yeouido Hangang Park / Yunjung-ro','The Hyundai Seoul Mall','Subway Line 5 / 9 → Hongik Univ. Station'],
+      ['Cafe / Convenience Store dekat Airbnb Hongdae','Seongdong-gu','Seongsu-dong','COEX Mall Gangnam','Jamsil / Songpa-gu','Gwangjang Market','Jongno 5-ga Station → Hongik Univ. Station'],
+      ['Hongik Univ. Station → Seongsu Station','56-1 Yeonmujang-gil, Seongdong-gu, Seoul','Eunpyeong Hanok Village','Around Eunpyeong Hanok Village','Jingwansa Temple','76 Eulji-ro, Jung-gu, Seoul','Around Han River area','Han River area → Hongik Univ. Station → Airbnb'],
+      ['','Terminal 1, ICN Airport','Trinity Airways','Terminal 3, CGK Airport, Jakarta']
+    ];
+    const norm = value => String(value ?? '').trim().replace(/[’‘]/g,"'").replace(/\s+/g,' ').toLowerCase();
+    const known = new Map();
+    baseActivities.forEach((items,d)=>items.forEach((activity,i)=>{
+      const key = `${norm(activity)}|${norm(baseVendors[d][i])}`;
+      known.set(key,{day:d,index:i});
+    }));
+    const sameDayExtras = new Set(['Brunch Gimbab / Rice','Shower & Preparation','Rejuran DNA Salmon','Photostop at Jingwansa Temple','Immigration and Luggage Check'].map(norm));
+    const routingJobs = new Set(), routingResults = new Map(), routingIssues = new Map(), routingProgress = new Map();
+    let routesLibrary, footQueue = Promise.resolve();
+    let syncGeneration = 0;
+    const snapshotKey = 'cherry-sync-v1';
+    const snapshotTTL = 7*86400000;
+    let cachedSnapshot = false;
+    const coordValue = (p,key)=>typeof p?.[key]==='function'?p[key]():p?.[key];
+
+    const DAY_MS = 86400000;
+    const itineraryDate = (day,hour)=>new Date(`${day.iso || `2027-03-${day.date}`}T${hour}:00+09:00`);
+    function transitDate(day,hour) {
+      if (!/^\d{2}:\d{2}$/.test(hour || '')) return null;
+      const intended = itineraryDate(day,hour), now = Date.now();
+      return +intended>=now-7*DAY_MS && +intended<=now+100*DAY_MS ? intended : null;
+    }
+
+    function scheduleIssue(day,hour) {
+      if (!/^\d{2}:\d{2}$/.test(hour || '') || !Number.isFinite(+itineraryDate(day,hour))) return 'Jam keberangkatan belum valid.';
+      const queryFrom = +itineraryDate(day,hour)-100*DAY_MS;
+      if (queryFrom>Date.now()) return `Jadwal di luar cakupan Google Routes. Cek lagi mulai ${transitReference.format(queryFrom)} KST.`;
+      return 'Tanggal di luar cakupan jadwal historis Google Routes.';
+    }
+
+    const distanceBetween = (a,b)=>{
+      return Math.hypot((coordValue(a,'lat')-coordValue(b,'lat'))*111000,(coordValue(a,'lng')-coordValue(b,'lng'))*90000);
+    };
+
+    const footCacheKey = 'cherry-foot-v2';
+    function readLocal(key) {
+      try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+    }
+    function writeLocal(key,value) {
+      try { localStorage.setItem(key,JSON.stringify(value)); return true; } catch { return false; }
+    }
+    const footCache = Object.fromEntries(Object.entries(readLocal(footCacheKey) || {}).filter(([,entry])=>Array.isArray(entry?.path) && Date.now()-entry.saved<snapshotTTL && entry.saved<=Date.now()));
+    writeLocal(footCacheKey,footCache);
+    const footPointKey = p=>`${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
+    function findFootRoute(origin,destination,{cachedOnly=false,refresh=false}={}) {
+      const key = `${footPointKey(origin)};${footPointKey(destination)}`;
+      const reversed = `${footPointKey(destination)};${footPointKey(origin)}`;
+      const bundled = window.itineraryWalkingShapes || {};
+      const cached = footCache[key]?.path || bundled[key];
+      const opposite = footCache[reversed]?.path || bundled[reversed];
+      const fromPath = path=>[{path,kind:WALK,source:'Jalur pejalan kaki · © OpenStreetMap contributors'}];
+      const stored = cached || (opposite && [...opposite].reverse());
+      if (!refresh && stored) return Promise.resolve(fromPath(stored.map(point)));
+      if (cachedOnly) return Promise.resolve(null);
+      // Batasi permintaan ke layanan publik jalan kaki, termasuk saat berganti tanggal.
+      const result = footQueue.then(async()=>{
+        try {
+          const response = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`,{signal:AbortSignal.timeout(8500)});
+          if (!response.ok) return null;
+          const data = await response.json();
+          const path = data.routes?.[0]?.geometry?.coordinates;
+          if (data.code==='Ok' && path?.length>1) {
+            const snapped = path.map(([lng,lat])=>({lat,lng}));
+            if (distanceBetween(origin,snapped[0])<=150 && distanceBetween(destination,snapped.at(-1))<=150) {
+              footCache[key] = {saved:Date.now(),path:path.map(([lng,lat])=>[lat,lng])};
+              writeLocal(footCacheKey,Object.fromEntries(Object.entries(footCache).slice(-150)));
+              return fromPath(snapped);
+            }
+          }
+        } catch { /* Tidak ada garis cadangan tanpa lintasan. */ }
+        return stored ? fromPath(stored.map(point)) : null;
+      });
+      footQueue = result.then(()=>new Promise(resolve=>setTimeout(resolve,1000)));
+      return result;
+    }
+
+    function railPart(name,id,origin,destination,maxSnap=950) {
+      const shape = window.itineraryRailShapes?.[id];
+      if (!shape || !origin || !destination) return null;
+      const snap = position=>shape.reduce((best,[a,b],index)=>{
+        const distance = distanceBetween(position,{lat:a,lng:b});
+        return distance<best.distance ? {index,distance} : best;
+      },{index:0,distance:Infinity});
+      const a = snap(origin), b = snap(destination);
+      if (a.index===b.index || Math.max(a.distance,b.distance)>maxSnap) return null;
+      const path = shape.slice(Math.min(a.index,b.index),Math.max(a.index,b.index)+1).map(point);
+      if (a.index>b.index) path.reverse();
+      return {path,kind:TRAIN,line:name,source:railSource,osmId:id};
+    }
+
+    function knownRail(requiredLine,maxStops,origin,destination) {
+      if (requiredLine===KTX_LINE) return railPart('KTX Gyeongbu',railIds['KTX Gyeongbu'],origin,destination);
+      if (requiredLine===AREX_LINE) {
+        const name = maxStops?'AREX Express':'AREX All-stop';
+        return railPart(name,railIds[name],origin,destination);
+      }
+      return null;
+    }
+
+    function usablePath(path,distance) {
+      if (!path?.length || path.length<2 || !path.slice(1).every((p,i)=>distanceBetween(p,path[i])<=2000)) return false;
+      // Respons dua titik untuk perpindahan panjang hanya menggambar chord, bukan lintasan.
+      return path.length>2 || Math.max(distance || 0,distanceBetween(path[0],path[1]))<=200;
+    }
+
+    async function findRoute(day,config,index,service) {
+      const fail = (issue,parts=[])=>({parts,issue});
+      if (!day.stops[index-1][2] || !day.stops[index][2]) return fail('Lokasi asal atau tujuan belum ditemukan.');
+      if (config==='unresolved') return fail('Moda transportasi belum jelas. Isi moda pada baris transport di sheet.');
+      const [mode,hour,requiredLine,maxStops] = Array.isArray(config)?config:[config];
+      const origin = point(day.stops[index-1][2]), destination = point(day.stops[index][2]);
+      const details = day.stops[index][4];
+      const instruction = details?.transport || details?.vendor || '';
+      const bus125 = /\bbus\s*125\b/i.test(instruction) || (!day.iso && day.date===26 && /Daejeo/i.test(day.stops[index][1]));
+      const fromName = day.stops[index-1][1], toName = day.stops[index][1];
+      const transit = mode!==WALK;
+      const departureHour = hour || day.stops[index-1][0];
+      const departureTime = transit ? transitDate(day,departureHour) : null;
+      if (!transit && service.preview) {
+        const parts = await findFootRoute(origin,destination,{cachedOnly:true});
+        return parts ? {parts} : fail('Lintasan jalan kaki belum tersimpan. Coba Sinkronisasi.');
+      }
+      // OSM hanya membuktikan geometri rel, bukan jadwal. Jangan pakai ini untuk meloloskan sync.
+      async function unscheduledRail() {
+        const fixed = knownRail(requiredLine,maxStops,origin,destination);
+        const connector = (a,b)=>distanceBetween(a,b)<55 ? Promise.resolve([]) : findFootRoute(a,b,{cachedOnly:service.preview});
+        const nampo = /Airbnb Busan/i.test(fromName) && /Nampo Station/i.test(toName);
+        const choryangReturn = /Bupyeong/i.test(fromName) && /Airbnb Busan/i.test(toName);
+        if (fixed) {
+          const [before,after] = await Promise.all([connector(origin,fixed.path[0]),connector(fixed.path.at(-1),destination)]);
+          return [...(before || []),fixed,...(after || [])];
+        }
+        if (requiredLine===LINE_1 && (nampo || choryangReturn)) {
+          const boarding = choryangReturn?point([35.0973844,129.0266779]):point([35.1212256,129.0429007]);
+          const exit = choryangReturn?point([35.1212256,129.0429007]):point([35.0979243,129.0349473]);
+          const rail = railPart('Busan Subway Line 1',2201600,boarding,exit,50);
+          if (rail) {
+            const [first,last] = await Promise.all([connector(origin,boarding),connector(exit,destination)]);
+            return [...(first || []),rail,...(last || [])];
+          }
+        }
+        if (bus125 && /Hadan/i.test(fromName) && /Daejeo/i.test(toName)) {
+          const hadan = point([35.1062348,128.9667606]), yeonsan1 = point([35.1860183,129.0813845]);
+          const yeonsan3 = point([35.1859751,129.0815535]), gangseo = point([35.2112369,128.9819597]);
+          const first = railPart('Busan Subway Line 1 · Hadan → Yeonsan',2201600,hadan,yeonsan1,55);
+          const second = railPart('Busan Subway Line 3 · Yeonsan → Gangseo-gu Office',2195014,yeonsan3,gangseo,55);
+          if (first && second) {
+            const [before,after] = await Promise.all([connector(origin,hadan),connector(gangseo,destination)]);
+            return [...(before || []),first,second,...(after || [])].map(part=>({...part,alternative:'Pengganti Bus 125: Line 1 → Line 3 → jalan kaki.'}));
+          }
+        }
+        const metro = !day.iso && window.itineraryMetroPreview?.[`${day.date}/${index}`];
+        if (metro?.length) {
+          const start = point(metro[0].path[0]), end = point(metro.at(-1).path.at(-1));
+          const tasks = [connector(origin,start),...metro.slice(1).map((part,i)=>connector(point(metro[i].path.at(-1)),point(part.path[0]))),connector(end,destination)];
+          const walking = await Promise.all(tasks);
+          const alternative = (mode===BUS || /\bbus\b/i.test(instruction) || (!day.iso && day.date===26 && index===2))
+            ? 'Alternatif jalan kaki + subway; bukan rute bus.' : 'Opsi via jalur rel terpetakan.';
+          return [...metro.flatMap((part,i)=>[...(walking[i] || []),{...part,path:part.path.map(point),kind:TRAIN,source:railSource,alternative}]),...(walking.at(-1) || [])];
+        }
+        return [];
+      }
+      const transitFailure = async issue=>fail(issue,service.preview?(await unscheduledRail()).map(part=>({...part,reference:'Jadwal pada jam itinerary belum terverifikasi'})):[]);
+      if (transit && !departureTime) return transitFailure(scheduleIssue(day,departureHour));
+      if (service.preview) return transitFailure('Jadwal belum diperiksa. Klik Sinkronisasi untuk cek rute terbaru.');
+      if (!transit) {
+        const parts = await findFootRoute(origin,destination,{refresh:true});
+        if (parts) return {parts};
+      }
+      let issue = 'Tidak ada jalur dengan lintasan lengkap dan jadwal yang cocok.';
+      try {
+        if (service.quota) {
+          if (transit) return transitFailure('Kuota Google Routes habis.');
+          const parts = await findFootRoute(origin,destination);
+          return parts ? {parts} : fail('Lintasan jalan kaki tidak tersedia.');
+        }
+        routesLibrary ||= google.maps.importLibrary('routes');
+        const {Route} = await routesLibrary;
+        const options = transit ? {
+          departureTime,
+          computeAlternativeRoutes:true,
+          ...(mode===TRAIN || mode===BUS || bus125 ? {transitPreference:{allowedTransitModes:mode===BUS&&!bus125?['BUS']:['TRAIN','SUBWAY','LIGHT_RAIL']}} : {})
+        } : {};
+        const request = {origin,destination,travelMode:transit?TRANSIT:WALK,
+          fields:['path','legs','durationMillis'],polylineQuality:'HIGH_QUALITY',region:'kr',language:'en',...options};
+        const {routes,fallbackInfo} = await Route.computeRoutes(request);
+        const lineType = step=>step.transitDetails?.transitLine?.vehicle?.vehicleType || '';
+        const isBus = step=>/BUS/.test(lineType(step));
+        const isRail = step=>/TRAIN|RAIL|SUBWAY|METRO|TRAM/.test(lineType(step));
+        const lineNames = step=>[step.transitDetails?.transitLine?.name,step.transitDetails?.transitLine?.shortName];
+        const busNumbers = [...instruction.matchAll(/\bbus\s+(\d+[a-z]?(?:-\d+)?)(?![\w-])/gi)].map(match=>match[1]);
+        const railNumbers = [...instruction.matchAll(/\bline\s+(\d+)(?:\s*\/\s*(?:line\s*)?(\d+))?\b/gi)].flatMap(match=>match.slice(1).filter(Boolean));
+        const trainMatches = (step,line)=>isRail(step) && lineNames(step).some(name=>line.test(name || ''));
+        for (const route of fallbackInfo?[]:routes || []) {
+          if (!transit) {
+            if (usablePath(route.path) && distanceBetween(origin,route.path[0])<=100 && distanceBetween(destination,route.path.at(-1))<=100) return {parts:[{path:route.path,kind:WALK,source:'Google Routes'}]};
+            continue;
+          }
+          const steps = route.legs?.flatMap(leg=>leg.steps || []) || [];
+          const vehicleSteps = steps.filter(step=>step.travelMode===TRANSIT);
+          if (bus125 ? vehicleSteps.some(step=>!isRail(step)) : (mode===BUS && vehicleSteps.some(step=>!isBus(step))) || (mode===TRAIN && vehicleSteps.some(step=>!isRail(step)))) continue;
+          if (!bus125 && busNumbers.some(number=>!vehicleSteps.some(step=>isBus(step) && lineNames(step).some(name=>norm(name).split(/\s+/).includes(number.toLowerCase()))))) continue;
+          const matchingRail = number=>vehicleSteps.some(step=>trainMatches(step,new RegExp(`^(?:line\\s*)?${number}$|\\bline\\s*${number}\\b|${number}호선`,'i')));
+          if (railNumbers.length && (/\d\s*\/\s*(?:line\s*)?\d/i.test(instruction)?!railNumbers.some(matchingRail):!railNumbers.every(matchingRail))) continue;
+          if (!vehicleSteps.length || (requiredLine && !vehicleSteps.some(step=>{
+            return (!maxStops || step.transitDetails.stopCount<=maxStops) && trainMatches(step,requiredLine);
+          }))) continue;
+          const windowEnd = details?.transportEnd || details?.deadline;
+          const latest = windowEnd && transitDate(day,windowEnd);
+          if (windowEnd && (!latest || +latest<+departureTime)) continue;
+          let previousTime = +departureTime;
+          if (!vehicleSteps.every(({transitDetails:info})=>{
+            const start = Number(info?.departureTime), end = Number(info?.arrivalTime);
+            if (!Number.isFinite(start) || !Number.isFinite(end) || start<previousTime || end<=start || (latest && end>+latest)) return false;
+            previousTime=end; return true;
+          }) || (latest && (!Number.isFinite(route.durationMillis) || +departureTime+route.durationMillis>+latest))) continue;
+          const paths = steps.filter(step=>!(step.travelMode===WALK && step.distanceMeters===0)).map(step=>{
+            const line = step.transitDetails?.transitLine;
+            const kind = step.travelMode===WALK?WALK:isBus(step)?BUS:isRail(step)?TRAIN:null;
+            if (!kind || (kind!==WALK && !line?.shortName && !line?.name)) return null;
+            const scheduled = kind===WALK ? '' : `Jadwal Google Routes: ${transitReference.format(step.transitDetails.departureTime)} → ${transitReference.format(step.transitDetails.arrivalTime)} KST`;
+            const a = step.startLocation || step.path?.[0], b = step.endLocation || step.path?.at(-1);
+            let rail;
+            if (kind===TRAIN) {
+              const names = lineNames(step).join(' ');
+              const matchedBusan = /부산|busan/i.test([names,...(line.agencies || []).map(a=>a.name)].join(' ')) && /([123])호선|line\s*([123])\b/i.exec(names);
+              if (matchedBusan) {
+                const number = matchedBusan[1] || matchedBusan[2];
+                rail = railPart(`Busan Subway Line ${number}`,{1:2201600,2:2194999,3:2195014}[number],a,b,150);
+              }
+              if (!rail && AREX_LINE.test(names)) rail = knownRail(AREX_LINE,maxStops,a,b);
+              if (!rail && KTX_LINE.test(names) && !/suwon|gupo|수원|구포/i.test(names)) rail = railPart('KTX Gyeongbu',11214334,a,b,150);
+              if (!rail && KTX_LINE.test(names) && (step.path?.length || 0)<20) return null;
+            }
+            if (!rail && !usablePath(step.path,step.distanceMeters)) return null;
+            return {...(rail || {path:step.path,kind,source:'Google Routes',line:line?.shortName || line?.name}),reference:scheduled,
+              alternative:bus125?'Bus 125 dihentikan; ini rute subway pengganti.':null};
+          });
+          if (paths.length && paths.every(Boolean) && distanceBetween(origin,paths[0].path[0])<=150 && distanceBetween(destination,paths.at(-1).path.at(-1))<=150 &&
+            paths.slice(1).every((part,i)=>distanceBetween(paths[i].path.at(-1),part.path[0])<=150)) return {parts:paths};
+        }
+      } catch (error) {
+        if (/RESOURCE_EXHAUSTED|quota exceeded/i.test(error.message || '')) service.quota = true;
+        issue = service.quota ? 'Kuota Google Routes habis.' : 'Google Routes tidak dapat diakses.';
+      }
+      if (transit) return transitFailure(issue);
+      const parts = await findFootRoute(origin,destination);
+      return parts ? {parts} : fail('Lintasan jalan kaki tidak tersedia.');
+    }
+
+    async function checkDirections(day,configs,service,isCurrent=()=>true,onProgress=()=>{}) {
+      const results = new Map(), issues = new Map();
+      const pending = configs.flatMap((config,i)=>config && config!==FLIGHT?[i+1]:[]);
+      const total = pending.length;
+      let done = 0;
+      onProgress(done,total);
+      await Promise.all(Array.from({length:Math.min(3,pending.length)},async()=>{
+        while (pending.length && isCurrent()) {
+          const index = pending.shift();
+          const {parts,issue} = await findRoute(day,configs[index-1],index,service);
+          if (parts.length) results.set(index,parts);
+          if (issue) issues.set(index,issue);
+          if (isCurrent()) onProgress(++done,total);
+        }
+      }));
+      return {results,issues};
+    }
+
+    const previewService = {preview:true,quota:false};
+    async function loadDirections(dayIndex) {
+      if (routingJobs.has(dayIndex) || routingResults.has(dayIndex)) return;
+      const generation = syncGeneration;
+      routingJobs.add(dayIndex);
+      const {results,issues} = await checkDirections(days[dayIndex],sections[dayIndex],previewService,()=>generation===syncGeneration,(done,total)=>{
+        routingProgress.set(dayIndex,[done,total]);
+        if (current===dayIndex) updateRouteLoading();
+      });
+      if (generation!==syncGeneration) return;
+      routingResults.set(dayIndex,results);
+      routingIssues.set(dayIndex,issues);
+      routingProgress.delete(dayIndex);
+      if (current===dayIndex) { refresh(true); updateRoutingStatus(); }
+    }
+
+    let syncLoading = '';
+    function updateRouteLoading() {
+      const loader = $('route-loading'), progress = routingProgress.get(current);
+      const text = syncLoading || (!mainMap ? 'Memuat peta…' : progress ? `Memuat rute ${progress[0]}/${progress[1]}…` : '');
+      if (loader.textContent!==text) loader.textContent=text;
+      loader.hidden = !text;
+      $('map').setAttribute('aria-busy',String(!!text));
+    }
+
+    function updateRoutingStatus() {
+      const results = routingResults.get(current);
+      const issues = routingIssues.get(current);
+      const eligible = sections[current].filter(config=>config && config!==FLIGHT).length;
+      const actual = results && eligible-(issues?.size || 0);
+      const usesOSM = results && [...results.values()].some(parts=>parts?.some(part=>part.source.includes('OpenStreetMap')));
+      const status = $('routing-status');
+      status.textContent = !mainMap?'menunggu peta':!results?'memeriksa rute…':`${actual}/${eligible} terverifikasi`;
+      if (results && issues?.size) status.append(` · ${results.size}/${eligible} jalur tampil`);
+      if (results && cachedSnapshot) status.append(' · dari cache');
+      updateRouteLoading();
+      const panel = $('route-issues');
+      panel.hidden = !issues?.size; panel.open = false;
+      $('route-issue-list').replaceChildren(...[...(issues || [])].sort(([a],[b])=>a-b).map(([i,issue])=>{
+        const li = document.createElement('li');
+        li.textContent = `#${i} → #${i+1}: ${issue}`;
+        const stops = days[current].stops;
+        if (stops[i-1][2] && stops[i][2]) {
+          const config = sections[current][i-1];
+          const mode = (Array.isArray(config)?config[0]:config)===WALK?'walking':'transit';
+          const params = new URLSearchParams({api:'1',origin:stops[i-1][2].join(','),destination:stops[i][2].join(','),travelmode:mode});
+          li.append(' ',externalLink(`https://www.google.com/maps/dir/?${params}`,'Cek Google Maps ↗'));
+        }
+        return li;
+      }));
+      if (usesOSM) {
+        const credit = document.createElement('a');
+        credit.href = 'https://www.openstreetmap.org/copyright';
+        credit.textContent = ' · © OpenStreetMap';
+        status.append(credit);
+      }
+    }
+
+    const $ = id => document.getElementById(id);
+    let current = 0, selected = -1, range, activeView = 0;
+    let mainMap, detailMap, detailTooltip, routeTooltip, placeCard, dateButtons = [], stopButtons = [];
+    const point = ([lat,lng]) => ({lat,lng});
+
+    function parseCSV(text) {
+      const rows = []; let row = [], field = '', quoted = false;
+      for (let i=0;i<text.length;i++) {
+        const char = text[i];
+        if (quoted && char==='"' && text[i+1]==='"') { field+='"'; i++; }
+        else if (char==='"') quoted=!quoted;
+        else if (!quoted && /[,\r\n]/.test(char)) {
+          row.push(field); field='';
+          if (char!==',') { rows.push(row); row=[]; if (char==='\r' && text[i+1]==='\n') i++; }
+        } else field+=char;
+      }
+      if (quoted) throw new Error('Format CSV tidak valid.');
+      if (field || row.length) rows.push([...row,field]);
+      return rows;
+    }
+
+    function sheetDate(value) {
+      const str = String(value ?? '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const named = /^(\d{1,2})[- /]([a-z]{3,9})[- /](\d{4})$/i.exec(str);
+      const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+      if (named && months.includes(named[2].slice(0,3).toLowerCase())) return `${named[3]}-${String(months.indexOf(named[2].slice(0,3).toLowerCase())+1).padStart(2,'0')}-${named[1].padStart(2,'0')}`;
+      const numeric = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(str);
+      if (numeric) {
+        const [,a,b,y] = numeric;
+        return `${y}-${(+a>12?b:a).padStart(2,'0')}-${(+a>12?a:b).padStart(2,'0')}`;
+      }
+      return null;
+    }
+
+    function sheetTime(value) {
+      const parsed = /^(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)?$/i.exec(String(value ?? '').trim());
+      if (!parsed || +parsed[1]>23 || +parsed[2]>59) return '';
+      const hours = parsed[3] ? +parsed[1]%12+(parsed[3].toLowerCase()==='pm'?12:0) : +parsed[1];
+      return `${String(hours).padStart(2,'0')}:${parsed[2]}`;
+    }
+
+    function sheetMoney(value) {
+      const text = String(value ?? '').trim().replace(/^(?:Rp|₩)\s*/i,'');
+      return /^[+-]?\d+(?:[., ]\d{3})*$/.test(text)?Number(text.replace(/[., ]/g,'')):null;
+    }
+
+    function readSheet(rows) {
+      const header = rows.findIndex(row=>row.some(cell=>norm(cell)==='activity'));
+      if (header<0) throw new Error('Kolom Activity tidak ditemukan.');
+      const names = rows[header].map(norm);
+      const fields = ['date','start','end','activity','vendor','price idr','price krw','remarks'];
+      if (fields.slice(0,7).some(name=>!names.includes(name))) throw new Error('Kolom itinerary berubah. Pertahankan Date, Start, End, Activity, Vendor, Price IDR, dan Price KRW.');
+      const groups = new Map(); let date;
+      for (const row of rows.slice(header+1)) {
+        const get = name=>String(row[names.indexOf(name)] ?? '').trim();
+        if (get('date')) date=sheetDate(get('date'));
+        if (!date || date<'2027-03-25' || !get('activity')) continue;
+        if (!groups.has(date)) groups.set(date,[]);
+        groups.get(date).push(Object.fromEntries(fields.slice(1).map(field=>[field,get(field)])));
+      }
+      if (!groups.size) throw new Error('Tidak ada itinerary dari 25 Maret 2027.');
+      return [...groups].sort(([a],[b])=>a.localeCompare(b));
+    }
+
+    function travelMode(hint) {
+      if (/flight|penerbangan|airways/.test(hint)) return FLIGHT;
+      if (/ktx/.test(hint)) return [TRAIN,null,KTX_LINE];
+      if (/arex/.test(hint)) return [TRAIN,null,AREX_LINE];
+      if (/\bbusan\s+subway\s+line\s+1\b/.test(hint) && !/\bbus\s+\d|\+\s*line/.test(hint)) return [TRAIN,null,LINE_1];
+      if (/subway|train|kereta|line\s*\d/.test(hint)) return /\bbus\b/.test(hint)?TRANSIT:TRAIN;
+      if (/\bbus\b/.test(hint)) return BUS;
+      if (/walk|jalan kaki/.test(hint)) return WALK;
+      return undefined;
+    }
+
+    const directionsRow = text=>/^(?:transport\s*[:/]|heading to|train to|flight |return to|check-out & transport|transport & check-in|free time \/ transport)/i.test(text);
+    // Merge only known transport→activity pairs. A new destination must not silently
+    // inherit coordinates from the next activity in the sheet.
+    const foldedPairs = new Map([
+      ['Transport: Yongdusan Park → Jagalchi','Seafood Dinner'],['Transport: Gwangbok-ro → Bupyeong Market','Night Market & Street Food'],
+      ['Transport: Gamcheon → Jangnim',"Friday Prayer (Jumu'ah)"],['Transport: Hadan → Daejeo','Sakura Spot: 30-ri Cherry Blossom Road'],
+      ['Transport: Daejeo → Oncheoncheon','Sakura Walk & Sunset'],['Transport: Cafe → Dinner','Dinner'],
+      ['Transport: Hongdae → Anguk','Breakfast Salt Bread / Pastries'],['Transport: Anguk → Gyeongbokgung','Gyeongbokgung Palace, Hanbok Photo'],
+      ['Transport: Insadong → Myeongdong','Lunch Ganjang Gejang'],['Transport: Myeongdong → Yeouido','Sakura Spot Seoul'],
+      ['Transport: Yeouido Park → The Hyundai','Shopping & Dinner'],['Transport: Airbnb Hongdae → Seoul Forest','Sakura Spot Seoul: Seoul Forest Park'],
+      ['Transport: Seongsu → COEX Gangnam','Photostop Starfield Library & COEX Mall'],['Transport: COEX → Seokchon Lake','Sakura Spot Seoul: Seokchon Lake'],
+      ['Transport: Jamsil → Gwangjang Market','Dinner & Jajan Tradisional'],['Transport: Seongsu → Eunpyeong','Sightseeing at Eunpyeong Hanok Village'],
+      ['Heading to APM Mall','Shopping at APM Mall'],['Free Time / Transport to Han River','Closing Dinner by the River'],
+      ['Heading to ICN Airport','Arrived, Immigration, and Luggage Check']
+    ].map(pair=>pair.map(norm)));
+    const dateLabels = new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+    const shortDate = new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'UTC'});
+    let placesLibrary;
+    const placeCache = new Map();
+
+    function lookupPlace(query, area) {
+      const key = `${query}|${area}`;
+      if (!placeCache.has(key)) placeCache.set(key,(async()=>{
+        try {
+          placesLibrary ||= google.maps.importLibrary('places');
+          const {Place} = await placesLibrary;
+          const {places} = await Place.searchByText({textQuery:`${query} ${area}`,fields:['displayName','location','photos','googleMapsURI'],maxResultCount:3});
+          const target = norm(query).split(/[^\p{L}\p{N}]+/u).filter(word=>word.length>2);
+          const place = places.find(item=>{
+            const score = target.filter(word=>norm(item.displayName).includes(word)).length;
+            return item.location && target.length && score >= Math.max(1,Math.ceil(target.length*.55));
+          });
+          if (!place) return null;
+          const photo = place.photos?.[0];
+          return {position:[place.location.lat(),place.location.lng()],photo:photo?{
+            url:photo.getURI({maxWidth:480}),credit:photo.authorAttributions?.map(a=>a.displayName).filter(Boolean).join(', '),source:place.googleMapsURI
+          }:null};
+        } catch { return null; }
+      })());
+      return placeCache.get(key);
+    }
+
+    async function buildDay([iso,rows]) {
+      const timestamp = new Date(`${iso}T12:00:00Z`);
+      const date = timestamp.getUTCDate();
+      const dayBaseIndex = baseDays.findIndex(day=>iso===`2027-03-${day.date}`);
+      const base = baseDays[dayBaseIndex];
+      const next = []; let transportRow;
+      const totals = ['price idr','price krw'].map(column=>{
+        const values = rows.map(row=>sheetMoney(row[column])).filter(value=>value!==null);
+        return values.length?values.reduce((sum,value)=>sum+value,0):null;
+      });
+      for (const [rowIndex,row] of rows.entries()) {
+        const {activity,vendor,remarks} = row;
+        const hint = travelMode(norm(`${vendor} ${activity}`));
+        const match = known.get(`${norm(activity)}|${norm(vendor)}`);
+        if (sameDayExtras.has(norm(activity)) && !match) continue;
+        if (!match && rows[rowIndex+1] && foldedPairs.get(norm(activity))===norm(rows[rowIndex+1].activity)) {
+          transportRow = row;
+          continue;
+        }
+        const original = match && baseDays[match.day].stops[match.index];
+        const predecessor = next.at(-1)?.match;
+        const originalMode = match && predecessor?.day===match.day && predecessor.index===match.index-1 ? baseSections[match.day][match.index-1] : undefined;
+        const arriving = match && ((match.day===0 && [1,2,4,9].includes(match.index)) || (match.day===1 && match.index===8) || (match.day===2 && [3,4,5,10].includes(match.index)) || (match.day===3 && match.index===9) || (match.day===4 && match.index===6) || (match.day===5 && match.index===7));
+        const time = (arriving?sheetTime(row.end):'') || sheetTime(row.start) || original?.[0] || '—';
+        const explicit = transportRow || (directionsRow(activity) ? row : null);
+        const explicitHint = transportRow ? travelMode(norm(`${transportRow.vendor} ${transportRow.activity}`)) : explicit ? hint : undefined;
+        const staysAtAirport = match?.day===6 && match.index===2 && predecessor?.day===6 && predecessor.index===1;
+        const arrivesInJakarta = match?.day===6 && match.index===3 && predecessor?.day===6 && predecessor.index===2;
+        let mode = staysAtAirport ? null : arrivesInJakarta ? FLIGHT : explicitHint ?? originalMode ?? (explicit?'unresolved':TRANSIT);
+        const [kind,,line,maxStops] = Array.isArray(mode)?mode:[mode];
+        const [, ,originalLine,originalMaxStops] = Array.isArray(originalMode)?originalMode:[];
+        if (mode && mode!==FLIGHT && mode!=='unresolved') {
+          const required = line || (kind===TRAIN && !explicitHint ? originalLine : null);
+          const express = required===AREX_LINE && (explicit? /\bexpress\b/i.test(explicit.vendor) : maxStops || originalMaxStops);
+          const departure = explicit ? sheetTime(explicit.start) || 'invalid' : next.at(-1)?.stop[4].end || next.at(-1)?.stop[0];
+          mode = [kind,departure,required,express?1:undefined];
+        }
+        const target = !match && /^(?:transport\s*:|heading to)/i.test(activity) ? activity.split(/→|->/).at(-1).replace(/^heading to\s+/i,'').trim() : '';
+        const query = target || (activity.includes('→') ? activity.split('→').at(-1).trim() : /^(?:walking|subway|train|bus)(?:\b|\s*\/)/i.test(vendor)?activity:vendor || activity);
+        next.push({stop:[time,original?.[1].replace(/ · KTX \d{2}:\d{2}$/,' · keberangkatan KTX') || query,original?.[2] || null,original?.[3] || !original,{activity,vendor,remarks,query,
+          transport:explicit && [explicit.activity,explicit.vendor].filter(Boolean).join(' · '),transportEnd:explicit && (sheetTime(explicit.end) || null),
+          deadline:explicit ? (explicit.end && !sheetTime(explicit.end) ? 'invalid' : null) : sheetTime(row.start),end:sheetTime(row.end)}],
+          photo:match?basePhotos[match.day][match.index]:null,mode,match});
+        transportRow = next.length===1 && (directionsRow(activity) || (match?.day===5 && match.index===0)) ? row : undefined;
+      }
+      const exactOrder = base && next.length===base.stops.length && next.every((entry,i)=>entry.match?.day===dayBaseIndex && entry.match.index===i);
+      const area = dayBaseIndex===1?'Busan Korea':dayBaseIndex>=3 && dayBaseIndex<=5?'Seoul Korea':'South Korea';
+      await Promise.all(next.map(async ({stop})=>{
+        if (!stop[2] && mainMap) {
+          const hit = await lookupPlace(stop[4].query,area);
+          if (hit) { stop[2]=hit.position; stop[3]=false; stop[4].photo=hit.photo; }
+        }
+      }));
+      return {
+        day:{...(exactOrder?base:{}),iso,date,weekday:dateLabels.format(timestamp).split(',')[0],dateLabel:dateLabels.format(timestamp),shortLabel:shortDate.format(timestamp),title:base?.title || 'Itinerary harian',stops:next.map(item=>item.stop)},
+        photos:next.map(item=>item.photo), sections:next.slice(1).map(item=>item.mode),totals
+      };
+    }
+
+    async function synchronize() {
+      const button = $('sync-button'), status = $('sync-status');
+      if (location.protocol==='file:') { status.textContent='Tombol sync tersedia di situs Vercel atau server lokal.'; return; }
+      button.disabled = true; syncLoading = 'Mengambil Google Sheets…'; status.textContent = syncLoading; updateRouteLoading();
+      try {
+        if (!mainMap) throw new Error('Tunggu sampai Google Maps siap.');
+        const response = await fetch('/api/itinerary',{cache:'no-store'});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Google Sheets tidak bisa dibaca.');
+        const groups = readSheet(data.rows || parseCSV(data.csv));
+        const updated = await Promise.all(groups.map(buildDay));
+        if (updated.some(result=>!result.day.stops.length)) throw new Error('Ada tanggal tanpa stop yang bisa ditampilkan.');
+        status.textContent = 'Memeriksa rute sesuai tanggal dan jam di sheet…';
+        const service = {preview:false,quota:false}, verified = [];
+        for (const {day,sections:configs} of updated) {
+          const unresolved = day.stops.findIndex(stop=>!stop[2]);
+          if (unresolved>=0) throw new Error(`${day.shortLabel} #${unresolved+1}: lokasi belum ditemukan.`);
+          const unbookable = configs.findIndex((config,i)=>{
+            const [mode,hour] = Array.isArray(config)?config:[config];
+            return mode && ![WALK,FLIGHT,'unresolved'].includes(mode) && !transitDate(day,hour || day.stops[i][0]);
+          });
+          if (unbookable>=0) {
+            const config = configs[unbookable];
+            const hour = (Array.isArray(config)?config[1]:null) || day.stops[unbookable][0];
+            throw new Error(`${day.shortLabel} #${unbookable+1} → #${unbookable+2}: ${scheduleIssue(day,hour)}`);
+          }
+        }
+        for (const {day,sections:configs} of updated) {
+      const result = await checkDirections(day,configs,service,()=>true,(done,total)=>{
+            syncLoading = `Cek ${day.shortLabel} · ${done}/${total} segmen…`; updateRouteLoading();
+          });
+          if (result.issues.size) {
+            const [i,reason] = [...result.issues].sort(([a],[b])=>a-b)[0];
+            throw new Error(`${day.shortLabel} #${i} → #${i+1}: ${reason}`);
+          }
+          verified.push(result);
+        }
+        const activeISO = days[current].iso || `2027-03-${days[current].date}`;
+        syncGeneration++; routingResults.clear(); routingJobs.clear(); routingIssues.clear(); routingProgress.clear();
+        days=updated.map(result=>result.day); budgets=updated.map(result=>result.totals);
+        stopPhotos=updated.map(result=>result.photos); sections=updated.map(result=>result.sections);
+        verified.forEach(({results,issues},i)=>{routingResults.set(i,results); routingIssues.set(i,issues);});
+        const cacheSaved = saveSnapshot(); cachedSnapshot = false;
+        renderDates(); setDay(Math.max(0,days.findIndex(day=>day.iso===activeISO)));
+        status.textContent = `Tersinkron ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} · semua rute darat lolos pemeriksaan${cacheSaved?'':' · cache tidak tersimpan'}`;
+      } catch (error) { status.textContent = `${error.message} Data sebelumnya tetap tampil.`; }
+      finally { button.disabled=false; syncLoading=''; updateRouteLoading(); }
+    }
+
+    function routeStyleKey(kind,line) {
+      return kind===TRAIN && KTX_LINE.test(line || '')?'KTX':kind===TRAIN && AREX_LINE.test(line || '')?'AREX':kind;
+    }
+
+    function saveSnapshot() {
+      // Sheet content and OSM geometry are independent of Google. For Google content,
+      // persist coordinates only (not timetable, provider line names or Places photos).
+      const cleanDays = days.map(day=>({...day,stops:day.stops.map(([hour,name,position,approx,details])=>{
+        if (!details) return [hour,name,position,approx];
+        const {photo,...sheetDetails} = details;
+        return [hour,name,position,approx,sheetDetails];
+      })}));
+      const constraints = new Map([[KTX_LINE,'KTX'],[AREX_LINE,'AREX'],[LINE_1,'BUSAN1']]);
+      return writeLocal(snapshotKey,{saved:Date.now(),days:cleanDays,budgets,stopPhotos,
+        sections:sections.map(configs=>configs.map(config=>Array.isArray(config)?[config[0],config[1],constraints.get(config[2]) || null,config[3]]:config)),
+        routes:[...routingResults].map(([day,result])=>[day,[...result].map(([i,parts])=>[i,parts.map(part=>({
+          path:part.path.map(p=>[coordValue(p,'lat'),coordValue(p,'lng')]),kind:part.kind,styleKey:routeStyleKey(part.kind,part.line),
+          source:part.osmId || part.source.includes('OpenStreetMap') ? part.source : 'Google Routes · geometri cache',osmId:part.osmId,
+          line:part.osmId ? part.line : undefined
+        }))])])});
+    }
+
+    function restoreSnapshot() {
+      const cache = readLocal(snapshotKey);
+      if (!cache || !Number.isFinite(cache.saved) || Date.now()-cache.saved>=snapshotTTL || cache.saved>Date.now()) {
+        try { localStorage.removeItem(snapshotKey); } catch { /* Storage unavailable. */ }
+        return;
+      }
+      try {
+        const constraints = {KTX:KTX_LINE,AREX:AREX_LINE,BUSAN1:LINE_1};
+        const configs = cache.sections.map(row=>row.map(config=>Array.isArray(config)?[config[0],config[1],constraints[config[2]],config[3]]:config));
+        const restored = cache.routes.map(([day,entries])=>[day,new Map(entries.map(([i,parts])=>[i,parts.map(part=>({...part,path:part.path.map(point),
+          reference:part.kind===WALK?'':`Diperiksa ${transitReference.format(cache.saved)} KST · sinkronkan untuk cek lagi`}))]))]);
+        if (!cache.days.length || cache.days.length!==restored.length || cache.days.length!==configs.length) return;
+        days=cache.days; budgets=cache.budgets; stopPhotos=cache.stopPhotos; sections=configs;
+        restored.forEach(([i,result])=>{routingResults.set(i,result); routingIssues.set(i,new Map());});
+        cachedSnapshot=true;
+      } catch { /* A malformed or obsolete cache must not replace the bundled itinerary. */ }
+    }
+
+    function externalLink(url,label) {
+      const link = document.createElement('a');
+      link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = label;
+      return link;
+    }
+
+    function fillPhoto(figure,photoKey,name) {
+      const area = photoKey.startsWith('~');
+      const key = area ? photoKey.slice(1) : photoKey;
+      const file = photoFiles[key];
+      const retries = [];
+      if (file) {
+        const [hash,filename] = file;
+        const encoded = encodeURIComponent(filename.replaceAll(' ','_')).replace(/[()]/g,c=>c==='('?'%28':'%29');
+        const source = `https://commons.wikimedia.org/wiki/File:${encoded}`;
+        const suffix = '?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail';
+        for (const width of [500,960,330]) retries.push([`https://thumb.wikimedia.org/wikipedia/commons/thumb/${hash}/${encoded}/${width}px-${encoded}${suffix}`,source,'Wikimedia Commons']);
+      } else if (externalPhotos[key]) retries.push(externalPhotos[key]);
+      const image = document.createElement('img'); image.className = 'place-photo';
+      image.alt = `${area?'Foto referensi kawasan untuk':'Foto'} ${name}`;
+      const caption = document.createElement('figcaption');
+      function nextPhoto() {
+        const next = retries.shift();
+        if (!next) {
+          if (photoFallbacks[key]) { fillPhoto(figure,photoFallbacks[key],name); return; }
+          figure.replaceChildren(caption);
+          caption.textContent = 'Foto tidak berhasil dimuat.';
+          return;
+        }
+        const [url,source,credit] = next;
+        caption.replaceChildren(`${area?'Foto referensi kawasan':'Foto lokasi'} · `,externalLink(source,`${credit} ↗`));
+        image.src = url;
+      }
+      image.addEventListener('error',nextPhoto);
+      figure.replaceChildren(image,caption);
+      nextPhoto();
+    }
+
+    function createPlaceCard(index) {
+      const [hour,name,,approx] = days[current].stops[index];
+      const card = document.createElement('article'); card.className = 'place-popup';
+      const title = document.createElement('h3'); title.textContent = `${index+1}. ${hour} · ${name}${approx?' *':''}`;
+      const figure = document.createElement('figure');
+      const details = days[current].stops[index][4];
+      const photoKey = stopPhotos[current][index];
+      if (photoKey) fillPhoto(figure,photoKey,name);
+      else {
+        const caption = document.createElement('figcaption');
+        const missing = 'Foto lokasi belum tersedia. Lihat hasil pencarian Google di bawah.';
+        if (details?.photo) {
+          const img = document.createElement('img'); img.className='place-photo'; img.alt=`Foto ${name}`; img.src=details.photo.url;
+          caption.append(details.photo.credit || 'Google Maps');
+          if (details.photo.source) caption.append(' · ',externalLink(details.photo.source,'Google Maps ↗'));
+          img.onerror = () => { img.remove(); caption.textContent=missing; };
+          figure.append(img);
+        } else caption.textContent = missing;
+        figure.append(caption);
+      }
+      const links = document.createElement('p');
+      const searchName = name.startsWith('Airbnb Busan')?'Choryang-dong Busan':name.startsWith('Airbnb Hongdae')?'Hongdae Seoul':name.replace(/ · (?:kembali|berangkat|tiba|landing|take-off).*$/,'');
+      const query = encodeURIComponent(`${searchName} ${current===6 && index===3?'Jakarta':'Korea'}`);
+      links.append(externalLink(`https://www.google.com/maps/search/?api=1&query=${query}`,'Google Maps ↗'),' · ',
+        externalLink(`https://www.google.com/search?tbm=isch&q=${query}`,'Foto lain di Google ↗'));
+      card.append(title,figure);
+      if (details) {
+        const summary = document.createElement('p');
+        summary.textContent = [details.activity,details.vendor,details.end && `Selesai ${details.end}`,details.remarks].filter(Boolean).join(' · ');
+        card.append(summary);
+      }
+      card.append(links);
+      return card;
+    }
+
+    function updateDayInfo(index) {
+      const [idr,krw] = budgets[index];
+      $('budget-values').replaceChildren(...[[idr,'Rp','IDR'],[krw,'₩','KRW']].map(([value,symbol,currency])=>{
+        const label = document.createElement('span');
+        label.textContent = value===null?`${currency}: —`:`${symbol}${numbers.format(value)}`;
+        return label;
+      }));
+      const items = [[WALK,'Jalan kaki'],[TRAIN,'Kereta / subway →'],[BUS,'Bus']];
+      if (sections[index].some(config=>Array.isArray(config) && config[2]===AREX_LINE)) items.push(['AREX','AREX']);
+      if (sections[index].some(config=>Array.isArray(config) && config[2]===KTX_LINE)) items.push(['KTX','KTX Gyeongbu']);
+      items.push(['reverse','Arah balik di rel sama →']);
+      $('route-key').replaceChildren(...items.map(([kind,name])=>{
+        const label = document.createElement('span');
+        const line = document.createElement('i'); line.style.color = kind==='reverse'?reverseRailColor:colors[kind];
+        line.setAttribute('aria-hidden','true'); label.append(line,name); return label;
+      }));
+      const retiredBus = !days[index].iso ? days[index].date===26 : days[index].stops.some(stop=>/\bbus\s*125\b/i.test(stop[4]?.transport || ''));
+      $('route-note').textContent = retiredBus
+        ? 'Bus 125 dihentikan. Alternatif Hadan → Daejeo: Line 1 → Line 3 → jalan kaki.' : days[index].iso ? '' : [
+        'AREX Express ke Seoul Station → KTX Gyeongbu ke Busan.',
+        'Subway dan bus lokal di Busan.',
+        'KTX Gyeongbu ke Seoul → AREX menuju Hongdae.',
+        'Subway Seoul; segmen antar-spot dekat ditempuh jalan kaki.',
+        'Subway Seoul dari Hongdae menuju Seongsu, COEX, dan Jamsil.',
+        'Subway dan bus lokal; titik makan malam masih perkiraan.',
+        'AREX ke ICN. Lintasan penerbangan tidak digambar.'
+      ][index];
+      if (!retiredBus && sections[index].includes(FLIGHT)) $('route-note').textContent='Lintasan penerbangan tidak digambar.';
+      if (retiredBus) {
+        $('route-note').append(' ',externalLink('https://www.google.com/maps/dir/?api=1&origin=Hadan+Station+Busan&destination=Daejeo+Ecological+Park+Busan&travelmode=transit','Google Maps ↗'));
+      }
+    }
+
+    function showNotice(text) {
+      $('notice').textContent = text;
+      $('notice').hidden = !text;
+    }
+
+    function createMap(id, mini) {
+      const map = new google.maps.Map($(id),{
+        center:point(seoul),zoom:7,maxZoom:mini?16:17,disableDefaultUI:true,zoomControl:!mini,
+        gestureHandling:mini?'none':'greedy',keyboardShortcuts:!mini,clickableIcons:false
+      });
+      const overlay = new google.maps.OverlayView();
+      overlay.onAdd = overlay.onRemove = overlay.draw = () => {};
+      overlay.setMap(map);
+      const state = {map,overlay,lines:[],pins:[],railOffsets:[]};
+      map.addListener('idle',()=>{
+        if (!range || (mini && $('inset').hidden)) return;
+        applyRailOffsets(state,mini);
+        drawPins(state,mini ? days[current].detail : range,mini);
+      });
+      return state;
+    }
+
+    function clear(objects) { objects.splice(0).forEach(object=>object.setMap(null)); }
+
+    function markOppositeRails(segments) {
+      const rails = segments.filter(part=>part.kind===TRAIN);
+      const coords = part=>part.path.map(p=>[coordValue(p,'lng')*90000,coordValue(p,'lat')*111000]);
+      const positions = rails.map(coords);
+      rails.forEach(part=>{part.offsets=Array(part.path.length).fill(false);});
+      for (let i=0;i<rails.length;i++) for (let j=i+1;j<rails.length;j++) {
+        if (rails[i].index===rails[j].index || (rails[i].osmId && rails[j].osmId ? rails[i].osmId!==rails[j].osmId : rails[i].line && rails[j].line ? norm(rails[i].line)!==norm(rails[j].line) : (rails[i].styleKey || routeStyleKey(TRAIN,rails[i].line))!==(rails[j].styleKey || routeStyleKey(TRAIN,rails[j].line)))) continue;
+        const a=positions[i], b=positions[j];
+        for (let n=0;n<a.length-1;n++) {
+          const dx=a[n+1][0]-a[n][0], dy=a[n+1][1]-a[n][1], len=Math.hypot(dx,dy);
+          if (len<1) continue;
+          for (let m=0;m<b.length-1;m++) {
+            const ex=b[m+1][0]-b[m][0], ey=b[m+1][1]-b[m][1], other=Math.hypot(ex,ey);
+            if (other<1 || dx*ex+dy*ey>-.8*len*other) continue;
+            const x=b[m][0]-a[n][0], y=b[m][1]-a[n][1];
+            if (Math.abs(x*dy-y*dx)/len>25 || Math.abs((x+ex)*dy-(y+ey)*dx)/len>25) continue;
+            const t=(x*dx+y*dy)/len, t2=t+(ex*dx+ey*dy)/len;
+            if (Math.min(t,len)-Math.max(t2,0)<Math.min(8,len*.45,other*.45)) continue;
+            rails[i].offsets[n]=rails[i].offsets[n+1]=rails[j].offsets[m]=rails[j].offsets[m+1]=true;
+            rails[j].reverseLane=true;
+          }
+        }
+      }
+    }
+
+    function applyRailOffsets(state,mini) {
+      const projection=state.overlay.getProjection();
+      if (!projection) return;
+      state.railOffsets.forEach(({path,offsets,polylines})=>{
+        const pixels=path.map(p=>projection.fromLatLngToDivPixel(new google.maps.LatLng(p)));
+        if (pixels.some(p=>!p)) return;
+        const display=path.map((p,i)=>{
+          if (!offsets[i]) return p;
+          const a=pixels[Math.max(0,i-1)], b=pixels[Math.min(i+1,pixels.length-1)], center=pixels[i];
+          const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy);
+          if (!len) return p;
+          // Offset only for display: the source route is still the exact mapped track.
+          const shift=mini?3:4;
+          return projection.fromDivPixelToLatLng(new google.maps.Point(center.x-dy*shift/len,center.y+dx*shift/len)) || p;
+        });
+        polylines.forEach(poly=>poly.setPath(display));
+      });
+    }
+
+    function drawMap(state, from, to, fit, mini) {
+      const day = days[current];
+      const stops = day.stops.slice(from,to+1);
+      const {map,lines} = state;
+      clear(lines);
+      state.railOffsets=[];
+      clear(state.pins);
+      const segments = stops.slice(1).flatMap((stop,offset) => {
+        const index = from+offset+1;
+        return (routingResults.get(current)?.get(index) || []).map(part=>({...part,index}));
+      });
+      markOppositeRails(segments);
+      if (fit) {
+        const bounds = new google.maps.LatLngBounds();
+        stops.forEach(stop=>{if (stop[2]) bounds.extend(point(stop[2]));});
+        segments.forEach(segment=>segment.path.forEach(position=>bounds.extend(position)));
+        const overviewInset = !mini && day.inset && activeView === 0;
+        if (bounds.isEmpty()) { map.setCenter(point(seoul)); map.setZoom(6); }
+        else if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
+          map.setCenter(bounds.getCenter());
+          map.setZoom(15);
+        } else {
+          map.fitBounds(bounds,{
+            left:mini?24:50,right:mini?24:48,top:mini?38:57,
+            bottom:mini?24:overviewInset?Math.min(245,map.getDiv().clientHeight*.4):54
+          });
+        }
+      }
+      segments.forEach(({path,kind,index,source,line,reference,osmId,alternative,offsets,reverseLane,styleKey}) => {
+        const style = {map,path,strokeWeight:mini?4:5};
+        const color = reverseLane?reverseRailColor:colors[styleKey || routeStyleKey(kind,line)];
+        const zIndex = kind===WALK?6:kind===BUS?8:10;
+        const outline = new google.maps.Polyline({...style,clickable:false,strokeColor:'#fff',strokeWeight:style.strokeWeight+2,zIndex:zIndex-1});
+        const route = new google.maps.Polyline({...style,strokeColor:color,strokeOpacity:1,zIndex});
+        const polylines = [outline,route];
+        // Panah ada di atas semua garis agar tidak tertutup rute lain di rel yang sama.
+        if (kind===TRAIN) polylines.push(new google.maps.Polyline({map,path,clickable:false,strokeOpacity:0,zIndex:20,
+          icons:[{icon:{path:google.maps.SymbolPath.FORWARD_CLOSED_ARROW,scale:2.5,strokeColor:color,strokeWeight:1.4,strokeOpacity:1,fillColor:'#fff',fillOpacity:1},
+             offset:`${22+(index%4)*9}%`,repeat:mini?'64px':'88px'}]}));
+        lines.push(...polylines);
+        if (offsets?.some(Boolean)) state.railOffsets.push({path,offsets,polylines});
+        route.addListener('click',event=>{
+          const content = document.createElement('span');
+          const mode = {[WALK]:'Jalan kaki',[TRAIN]:'Kereta / subway',[BUS]:'Bus'}[kind];
+          content.textContent = `#${index} → #${index+1} · ${[mode,line,source,reference,alternative].filter(Boolean).join(' · ')}`;
+          if (osmId) content.append(' · ',externalLink(`https://www.openstreetmap.org/relation/${osmId}`,'Lihat rel ↗'));
+          routeTooltip.setContent(content);
+          routeTooltip.setPosition(event.latLng);
+          routeTooltip.open({map,shouldFocus:false});
+        });
+      });
+      applyRailOffsets(state,mini);
+      drawPins(state,[from,to],mini);
+    }
+
+    function drawPins({map,overlay,pins},[from,to],mini) {
+      const projection = overlay.getProjection();
+      if (!projection || !map.getBounds()) return;
+      clear(pins);
+      const occupied = [];
+      const {clientWidth:width,clientHeight:height} = map.getDiv();
+      days[current].stops.slice(from,to+1).forEach(([hour,name,coordinates,approx],index) => {
+        if (!coordinates) return;
+        const key = index + from;
+        const latLng = new google.maps.LatLng(point(coordinates));
+        const origin = projection.fromLatLngToContainerPixel(latLng);
+        if (!origin) return;
+        let label = origin;
+        search: for (const radius of [0,26,48,70,92,114]) {
+          for (const angle of [0,45,-45,90,-90,135,-135,180]) {
+            const rad = angle * Math.PI / 180;
+            const candidate = new google.maps.Point(origin.x+Math.cos(rad)*radius,origin.y+Math.sin(rad)*radius);
+            if (candidate.x < 12 || candidate.y < 12 || candidate.x > width-12 || candidate.y > height-12) continue;
+            if (occupied.every(other => Math.hypot(candidate.x-other.x,candidate.y-other.y)>=24)) { label = candidate; break search; }
+          }
+        }
+        occupied.push(label);
+        const position = projection.fromContainerPixelToLatLng(label) || latLng;
+        const active = key===selected;
+        const title = `${key+1}. ${hour} · ${name}${approx?' *':''}`;
+        const marker = new google.maps.Marker({map,position,title,optimized:false,zIndex:active?100:10+key,
+          icon:{path:google.maps.SymbolPath.CIRCLE,scale:11,fillColor:active?'#9b3658':'#fff',fillOpacity:1,strokeColor:active?'#fff':'#42343e',strokeWeight:1.5},
+          label:{text:String(key+1),color:active?'#fff':'#28242a',fontSize:'11px',fontWeight:'800'}
+        });
+        pins.push(marker);
+        marker.addListener('click',()=>selectStop(key,false));
+        if (active && !mini) {
+          if (detailTooltip.getContent() !== placeCard) detailTooltip.setContent(placeCard);
+          detailTooltip.setPosition(position);
+          if (!detailTooltip.isOpen) detailTooltip.open({map,shouldFocus:false});
+        }
+      });
+    }
+
+    function refresh(fit) {
+      if (!mainMap) return;
+      const day = days[current];
+      if (fit) drawMap(mainMap,...range,true,false);
+      else drawPins(mainMap,range,false);
+      if (!$('inset').hidden) {
+        if (fit) drawMap(detailMap,...day.detail,true,true);
+        else drawPins(detailMap,day.detail,true);
+      }
+    }
+
+    function selectStop(index, focusMap) {
+      selected = index;
+      placeCard = createPlaceCard(index);
+      stopButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+      if (!mainMap) return;
+      if (!days[current].stops[index][2]) {
+        detailTooltip.setContent(placeCard);
+        detailTooltip.setPosition(mainMap.map.getCenter());
+        detailTooltip.open({map:mainMap.map,shouldFocus:false});
+        return;
+      }
+      if (index < range[0] || index > range[1]) {
+        const day = days[current];
+        const view = day.regions.findIndex(([,from,to])=>index>=from && index<=to);
+        if (view >= 0) setView(view+1);
+      }
+      const position = point(days[current].stops[index][2]);
+      if (focusMap && !mainMap.map.getBounds()?.contains(position)) mainMap.map.panTo(position);
+      refresh(false);
+    }
+
+    function setView(index) {
+      const day = days[current];
+      activeView = index;
+      range = index ? day.regions[index-1].slice(1) : day.scope || [0,day.stops.length-1];
+      $('inset').hidden = !mainMap || !day.inset || index !== 0;
+      Array.from($('views').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+      if (mainMap) {
+        detailTooltip.close();
+        routeTooltip.close();
+        refresh(true);
+      }
+    }
+
+    function setDay(index) {
+      current = index;
+      selected = -1;
+      const day = days[index];
+      dateButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+      $('day-date').textContent = `Day ${index+1} · ${day.dateLabel || `${day.weekday}, ${day.date} Maret`}`;
+      $('day-title').textContent = day.title;
+      $('day-count').textContent = `${day.stops.length} titik rute · ${day.date===31 ? 'KST / WIB' : 'KST (UTC+9)'}`;
+      $('inset-title').textContent = day.inset || '';
+      updateDayInfo(index);
+      stopButtons = day.stops.map(([hour,name,,approx],i)=>{
+        const li = document.createElement('li');
+        const button = document.createElement('button');
+        button.className = 'stop';
+        button.type = 'button';
+        button.setAttribute('aria-pressed','false');
+        const number = document.createElement('span'); number.className = 'num'; number.textContent = i+1;
+        const time = document.createElement('time'); time.dateTime = hour; time.textContent = hour;
+        const place = document.createElement('span'); place.textContent = name;
+        if (approx) {
+          const star = document.createElement('sup'); star.className = 'placeholder-point'; star.textContent = ' *'; place.append(star);
+        }
+        button.append(number,time,place);
+        button.addEventListener('click',()=>selectStop(i,true));
+        li.append(button);
+        return button;
+      });
+      $('stops').replaceChildren(...stopButtons.map(b=>b.parentNode));
+      const views = $('views');
+      views.hidden = !mainMap || !day.regions;
+      views.replaceChildren(...(day.regions ? ['Ikhtisar',...day.regions.map(r=>r[0])].map((label,i)=>{
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
+        button.addEventListener('click',()=>setView(i)); return button;
+      }) : []));
+      setView(0);
+      updateRoutingStatus();
+      if (mainMap) void loadDirections(index);
+    }
+
+    function renderDates() {
+      dateButtons = days.map((day,i)=>{
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = day.shortLabel || `${day.date} Mar`;
+        button.setAttribute('aria-label',day.dateLabel || `${day.weekday}, ${day.date} Maret 2027`);
+        button.addEventListener('click',()=>setDay(i)); return button;
+      });
+      $('dates').replaceChildren(...dateButtons);
+    }
+    $('sync-button').addEventListener('click',synchronize);
+    restoreSnapshot();
+    renderDates();
+    setDay(0);
+    window.gm_authFailure = () => showNotice('Google Maps menolak akses. Periksa API key, Maps JavaScript API, billing, dan pembatasan domain.');
+    window.initItineraryMap = () => {
+      mainMap = createMap('map',false);
+      detailMap = createMap('detail',true);
+      detailTooltip = new google.maps.InfoWindow();
+      detailTooltip.addListener('closeclick',()=>{
+        selected = -1;
+        placeCard = null;
+        stopButtons.forEach(button=>button.setAttribute('aria-pressed','false'));
+        refresh(false);
+      });
+      routeTooltip = new google.maps.InfoWindow({disableAutoPan:true});
+      window.addEventListener('resize',()=>requestAnimationFrame(()=>setView(activeView)));
+      setDay(current);
+    };
+    async function loadGoogleMaps() {
+      try {
+        const response = await fetch('/api/maps-config',{signal:AbortSignal.timeout(8000)});
+        if (!response.ok) throw new Error('Konfigurasi Google Maps belum tersedia.');
+        const {key} = await response.json();
+        if (typeof key!=='string' || !key) throw new Error('API key Google Maps belum diatur.');
+        const googleScript = document.createElement('script');
+        googleScript.async = true;
+        const params = new URLSearchParams({key,loading:'async',callback:'initItineraryMap',language:'id'});
+        googleScript.src = `https://maps.googleapis.com/maps/api/js?${params}`;
+        googleScript.onerror = () => mapsUnavailable('Google Maps tidak termuat. Cek koneksi internet.');
+        document.head.append(googleScript);
+      } catch {
+        mapsUnavailable('Google Maps tidak tersedia. Cek GOOGLE_MAPS_API_KEY di Vercel.');
+      }
+    }
+    function mapsUnavailable(message) {
+      $('route-loading').hidden = true;
+      $('map').setAttribute('aria-busy','false');
+      $('routing-status').textContent = 'peta tidak tersedia';
+      showNotice(message);
+    }
+    void loadGoogleMaps();
+  </script>
+</body>
+</html>
