@@ -74,7 +74,7 @@
     const choryang = [35.1210,129.0406], hongdae = [37.5572,126.9237], cgk = [-6.1220,106.6521];
     // [jam, nama tempat, koordinat, perkiraan]. Transport tanpa tujuan baru tidak menjadi stop tambahan.
     let days = [
-      {date:25, weekday:'Kamis', title:'Incheon → Busan', inset:'Busan · detail', detail:[2,9], scope:[0,9], regions:[['Busan',2,9]],
+      {date:25, weekday:'Kamis', title:'Incheon → Seoul → Busan', inset:'Busan · detail', detail:[2,9], scope:[0,9], regions:[['Busan',2,9]],
         stops:[
           ['06:50','Incheon Airport (ICN) · landing',icn,true],
           ['10:00','Seoul Station · transit AREX → KTX',seoul],
@@ -1232,13 +1232,14 @@
             parts.push({kind:FLIGHT,from:j+1,to:j+2,path:[day.stops[j][2],day.stops[j+1][2]]});
           }
         });
-        const regions=day.date===25 && day.regions?.length===1?[['Incheon / Seoul',0,1],...day.regions]:day.regions;
+        const regions=day.date===25 && day.regions?.length===1?[['Incheon → Seoul',0,1],...day.regions]:day.regions;
+        const transferTitles=day.date===25?{'2:3':'Seoul → Busan'}:null;
         const items=day.stops.map(([time,name,position,approx,detail],j)=>({number:j+1,time,position,approx,title:name,
           details:[detail?.activity || (!day.iso && baseActivities[i]?.[j]),detail?.vendor || (!day.iso && baseVendors[i]?.[j]),detail?.transport,detail?.end && `Selesai ${detail.end}`,detail?.remarks,
             ...new Set((results?.get(j) || []).flatMap(part=>[part.line,part.alternative]).filter(Boolean)),issues?.get(j)].filter(Boolean).join(' · ')}));
         const budget=budgets[i].flatMap((value,j)=>value===null?[]:[`${j?'₩':'Rp'}${numbers.format(value)}`]).join(' · ');
         return {date:day.dateLabel || `${day.weekday}, ${day.date} Maret 2027`,title:day.title,parts,items,budget,
-          areas:regions?.map(([label,lo,hi])=>[label,lo+1,hi+1]),
+           areas:regions?.map(([label,lo,hi])=>[label,lo+1,hi+1]),transferTitles,
            note:!results && withMaps?'Geometri lintasan darat belum tersedia.':issues?.size?'Beberapa lintasan atau jadwal belum terverifikasi; lihat keterangan timeline.':''};
       });
     }});
@@ -1248,6 +1249,7 @@
     setDay(0);
     window.gm_authFailure = () => showNotice('Google Maps menolak akses. Periksa API key, Maps JavaScript API, billing, dan pembatasan domain.');
     window.initItineraryMap = () => {
+      window.dispatchEvent(new Event('itinerary-google-maps-ready'));
       mainMap = createMap('map',false);
       detailMap = createMap('detail',true);
       detailTooltip = new google.maps.InfoWindow();
