@@ -1030,6 +1030,7 @@
       const day = days[current];
       const stops = day.stops.slice(from,to+1);
       const {map,lines} = state;
+      if (!map.getDiv()) return;
       clear(lines);
       state.railOffsets=[];
       clear(state.pins);
@@ -1217,7 +1218,8 @@
     }
     window.installItineraryPrint({readDays:async selected=>{
       const snapshot=days, indexes=snapshot.flatMap((_,i)=>selected===null || Number(selected)===i?[i]:[]);
-      if (mainMap) for (const i of indexes) await loadDirections(i);
+      // Routing previews are local data; printing must not depend on a usable map widget.
+      for (const i of indexes) await loadDirections(i);
       if (snapshot!==days) throw new Error('Itinerary baru tersinkron. Buka ulang pratinjau.');
       return indexes.map(i=>{
         const day=days[i], results=routingResults.get(i), issues=routingIssues.get(i);
