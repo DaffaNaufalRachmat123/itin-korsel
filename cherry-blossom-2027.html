@@ -1216,10 +1216,10 @@
       });
       $('dates').replaceChildren(...dateButtons);
     }
-    window.installItineraryPrint({readDays:async selected=>{
+    window.installItineraryPrint({readDays:async (selected,withMaps)=>{
       const snapshot=days, indexes=snapshot.flatMap((_,i)=>selected===null || Number(selected)===i?[i]:[]);
       // Routing previews are local data; printing must not depend on a usable map widget.
-      for (const i of indexes) await loadDirections(i);
+      if (withMaps) for (const i of indexes) await loadDirections(i);
       if (snapshot!==days) throw new Error('Itinerary baru tersinkron. Buka ulang pratinjau.');
       return indexes.map(i=>{
         const day=days[i], results=routingResults.get(i), issues=routingIssues.get(i);
@@ -1239,7 +1239,7 @@
         const budget=budgets[i].flatMap((value,j)=>value===null?[]:[`${j?'₩':'Rp'}${numbers.format(value)}`]).join(' · ');
         return {date:day.dateLabel || `${day.weekday}, ${day.date} Maret 2027`,title:day.title,parts,items,budget,
           areas:regions?.map(([label,lo,hi])=>[label,lo+1,hi+1]),
-          note:!results?'Geometri lintasan darat belum tersedia.':issues?.size?'Beberapa lintasan atau jadwal belum terverifikasi; lihat keterangan timeline.':''};
+           note:!results && withMaps?'Geometri lintasan darat belum tersedia.':issues?.size?'Beberapa lintasan atau jadwal belum terverifikasi; lihat keterangan timeline.':''};
       });
     }});
     $('sync-button').addEventListener('click',synchronize);
@@ -1270,7 +1270,7 @@
     // Public browser key. Restrict allowed HTTP referrers in Google Cloud.
     const googleScript = document.createElement('script');
     googleScript.async = true;
-    const mapsParams = new URLSearchParams({key:'AIzaSyCt1oYwvqiH5ao9T6YAOI3LY_neBcLz7Hs',loading:'async',callback:'initItineraryMap',language:'id'});
+    const mapsParams = new URLSearchParams({key:'AIzaSyCC6qFpFg4FEioz6d9_BfaszzDJQZkMHI4',loading:'async',callback:'initItineraryMap',language:'id'});
     googleScript.src = `https://maps.googleapis.com/maps/api/js?${mapsParams}`;
     googleScript.onerror = () => mapsUnavailable('Google Maps tidak termuat. Cek koneksi internet.');
     window.gm_authFailure = () => mapsUnavailable('Google Maps menolak API key. Cek izin API dan domain di Google Cloud.');
