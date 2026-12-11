@@ -1272,7 +1272,7 @@
     // Public browser key. Restrict allowed HTTP referrers in Google Cloud.
     const googleScript = document.createElement('script');
     googleScript.async = true;
-    const mapsParams = new URLSearchParams({key:'AIzaSyCC6qFpFg4FEioz6d9_BfaszzDJQZkMHI4',loading:'async',callback:'initItineraryMap',language:'id'});
+    const mapsParams = new URLSearchParams({key:'AIzaSyAsWHZ1sdNL4NhdYZXTste_FdZIXN_yw3I',loading:'async',callback:'initItineraryMap',language:'id'});
     googleScript.src = `https://maps.googleapis.com/maps/api/js?${mapsParams}`;
     googleScript.onerror = () => mapsUnavailable('Google Maps tidak termuat. Cek koneksi internet.');
     window.gm_authFailure = () => mapsUnavailable('Google Maps menolak API key. Cek izin API dan domain di Google Cloud.');
