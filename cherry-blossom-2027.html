@@ -500,6 +500,8 @@
       return {results,issues};
     }
 
+    // Day changes and PDF previews use bundled shapes or the local snapshot.
+    // Only synchronize() may call checkDirections with live routing enabled.
     const previewService = {preview:true,quota:false};
     function loadDirections(dayIndex) {
       if (routingResults.has(dayIndex)) return Promise.resolve();
@@ -1205,7 +1207,7 @@
       }) : []));
       setView(0);
       updateRoutingStatus();
-      if (mainMap) void loadDirections(index);
+      void loadDirections(index);
     }
 
     function renderDates() {
