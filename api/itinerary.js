@@ -27,7 +27,7 @@ module.exports = async function handler(req, res) {
   try {
     const { GOOGLE_SHEETS_CLIENT_EMAIL: email, GOOGLE_SHEETS_PRIVATE_KEY: key } = process.env;
     if (email && key) return res.status(200).json({ rows: await privateSheet(email, key) });
-    const response = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=0`, { signal: AbortSignal.timeout(10000) });
+    const response = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=0&_=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
     if (!response.ok || !response.headers.get('content-type')?.includes('text/csv')) {
       return res.status(502).json({ error: 'Google Sheets tidak dapat diakses. Beri akses Viewer ke service account atau aktifkan akses link jika datanya memang boleh dibagikan.' });
     }

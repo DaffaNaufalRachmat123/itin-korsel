@@ -383,12 +383,12 @@
             return [...(before || []),first,second,...(after || [])].map(part=>({...part,alternative:'Pengganti Bus 125: Line 1 → Line 3 → jalan kaki.'}));
           }
         }
-        const metro = !day.iso && window.itineraryMetroPreview?.[`${day.date}/${index}`];
+        const metro = (!day.iso || day.bundledOrder) && window.itineraryMetroPreview?.[`${day.date}/${index}`];
         if (metro?.length) {
           const start = point(metro[0].path[0]), end = point(metro.at(-1).path.at(-1));
           const tasks = [connector(origin,start),...metro.slice(1).map((part,i)=>connector(point(metro[i].path.at(-1)),point(part.path[0]))),connector(end,destination)];
           const walking = await Promise.all(tasks);
-          const alternative = (mode===BUS || /\bbus\b/i.test(instruction) || (!day.iso && day.date===26 && index===2))
+          const alternative = (mode===BUS || /\bbus\b/i.test(instruction) || (day.date===26 && index===2))
             ? 'Alternatif jalan kaki + subway; bukan rute bus.' : 'Opsi via jalur rel terpetakan.';
           return [...metro.flatMap((part,i)=>[...(walking[i] || []),{...part,path:part.path.map(point),kind:TRAIN,source:railSource,alternative}]),...(walking.at(-1) || [])];
         }
@@ -685,7 +685,7 @@
       return placeCache.get(key);
     }
 
-    async function buildDay([iso,rows]) {
+    function buildDay([iso,rows]) {
       const timestamp = new Date(`${iso}T12:00:00Z`);
       const date = timestamp.getUTCDate();
       const dayBaseIndex = baseDays.findIndex(day=>iso===`2027-03-${day.date}`);
@@ -731,15 +731,8 @@
         transportRow = next.length===1 && (directionsRow(activity) || (match?.day===5 && match.index===0)) ? row : undefined;
       }
       const exactOrder = base && next.length===base.stops.length && next.every((entry,i)=>entry.match?.day===dayBaseIndex && entry.match.index===i);
-      const area = dayBaseIndex===1?'Busan Korea':dayBaseIndex>=3 && dayBaseIndex<=5?'Seoul Korea':'South Korea';
-      await Promise.all(next.map(async ({stop})=>{
-        if (!stop[2] && mainMap) {
-          const hit = await lookupPlace(stop[4].query,area);
-          if (hit) { stop[2]=hit.position; stop[3]=false; stop[4].photo=hit.photo; }
-        }
-      }));
       return {
-        day:{...(exactOrder?base:{}),iso,date,weekday:dateLabels.format(timestamp).split(',')[0],dateLabel:dateLabels.format(timestamp),shortLabel:shortDate.format(timestamp),title:base?.title || 'Itinerary harian',stops:next.map(item=>item.stop)},
+        day:{...(exactOrder?base:{}),bundledOrder:!!exactOrder,iso,date,weekday:dateLabels.format(timestamp).split(',')[0],dateLabel:dateLabels.format(timestamp),shortLabel:shortDate.format(timestamp),title:base?.title || 'Itinerary harian',stops:next.map(item=>item.stop)},
         photos:next.map(item=>item.photo), sections:next.slice(1).map(item=>item.mode),totals
       };
     }
@@ -749,46 +742,25 @@
       if (location.protocol==='file:') { status.textContent='Tombol sync tersedia di situs Vercel atau server lokal.'; return; }
       button.disabled = true; syncLoading = 'Mengambil Google Sheets…'; status.textContent = syncLoading; updateRouteLoading();
       try {
-        if (!mainMap) throw new Error('Tunggu sampai Google Maps siap.');
         const response = await fetch('/api/itinerary',{cache:'no-store'});
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Google Sheets tidak bisa dibaca.');
         const groups = readSheet(data.rows || parseCSV(data.csv));
-        const updated = await Promise.all(groups.map(buildDay));
+        const updated = groups.map(buildDay);
         if (updated.some(result=>!result.day.stops.length)) throw new Error('Ada tanggal tanpa stop yang bisa ditampilkan.');
-        status.textContent = 'Memeriksa rute sesuai tanggal dan jam di sheet…';
-        const service = {preview:false,quota:false}, verified = [];
+        status.textContent = 'Mencocokkan lintasan lokal…';
+        const checked = [];
         for (const {day,sections:configs} of updated) {
-          const unresolved = day.stops.findIndex(stop=>!stop[2]);
-          if (unresolved>=0) throw new Error(`${day.shortLabel} #${unresolved+1}: lokasi belum ditemukan.`);
-          const unbookable = configs.findIndex((config,i)=>{
-            const [mode,hour] = Array.isArray(config)?config:[config];
-            return mode && ![WALK,FLIGHT,'unresolved'].includes(mode) && !transitDate(day,hour || day.stops[i][0]);
-          });
-          if (unbookable>=0) {
-            const config = configs[unbookable];
-            const hour = (Array.isArray(config)?config[1]:null) || day.stops[unbookable][0];
-            throw new Error(`${day.shortLabel} #${unbookable+1} → #${unbookable+2}: ${scheduleIssue(day,hour)}`);
-          }
-        }
-        for (const {day,sections:configs} of updated) {
-      const result = await checkDirections(day,configs,service,()=>true,(done,total)=>{
-            syncLoading = `Cek ${day.shortLabel} · ${done}/${total} segmen…`; updateRouteLoading();
-          });
-          if (result.issues.size) {
-            const [i,reason] = [...result.issues].sort(([a],[b])=>a-b)[0];
-            throw new Error(`${day.shortLabel} #${i} → #${i+1}: ${reason}`);
-          }
-          verified.push(result);
+          checked.push(await checkDirections(day,configs,previewService));
         }
         const activeISO = days[current].iso || `2027-03-${days[current].date}`;
         syncGeneration++; routingResults.clear(); routingJobs.clear(); routingIssues.clear(); routingProgress.clear();
         days=updated.map(result=>result.day); budgets=updated.map(result=>result.totals);
         stopPhotos=updated.map(result=>result.photos); sections=updated.map(result=>result.sections);
-        verified.forEach(({results,issues},i)=>{routingResults.set(i,results); routingIssues.set(i,issues);});
+        checked.forEach(({results,issues},i)=>{routingResults.set(i,results); routingIssues.set(i,issues);});
         const cacheSaved = saveSnapshot(); cachedSnapshot = false;
         renderDates(); setDay(Math.max(0,days.findIndex(day=>day.iso===activeISO)));
-        status.textContent = `Tersinkron ${new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} · semua rute darat lolos pemeriksaan${cacheSaved?'':' · cache tidak tersimpan'}`;
+        status.textContent = `Jadwal tersinkron · lintasan dari data lokal, bukan verifikasi jadwal transportasi${cacheSaved?'':' · cache tidak tersimpan'}`;
       } catch (error) { status.textContent = `${error.message} Data sebelumnya tetap tampil.`; }
       finally { button.disabled=false; syncLoading=''; updateRouteLoading(); }
     }
@@ -812,7 +784,7 @@
           path:part.path.map(p=>[coordValue(p,'lat'),coordValue(p,'lng')]),kind:part.kind,styleKey:routeStyleKey(part.kind,part.line),
           source:part.osmId || part.source.includes('OpenStreetMap') ? part.source : 'Google Routes · geometri cache',osmId:part.osmId,
           line:part.osmId ? part.line : undefined
-        }))])])});
+         }))])]),issues:[...routingIssues].map(([day,issues])=>[day,[...issues]])});
     }
 
     function restoreSnapshot() {
@@ -828,7 +800,8 @@
           reference:part.kind===WALK?'':`Diperiksa ${transitReference.format(cache.saved)} KST · sinkronkan untuk cek lagi`}))]))]);
         if (!cache.days.length || cache.days.length!==restored.length || cache.days.length!==configs.length) return;
         days=cache.days; budgets=cache.budgets; stopPhotos=cache.stopPhotos; sections=configs;
-        restored.forEach(([i,result])=>{routingResults.set(i,result); routingIssues.set(i,new Map());});
+        const savedIssues=new Map(cache.issues || []);
+        restored.forEach(([i,result])=>{routingResults.set(i,result); routingIssues.set(i,new Map(savedIssues.get(i) || []));});
         cachedSnapshot=true;
       } catch { /* A malformed or obsolete cache must not replace the bundled itinerary. */ }
     }
