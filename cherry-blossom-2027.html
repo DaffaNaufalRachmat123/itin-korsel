@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cherry Blossom 2027 · Peta Itinerary</title>
+  <title>Cherry Blossom 2027 · Itinerary Map</title>
   <style>
     :root{color-scheme:light;--ink:#28242a;--muted:#605660;--accent:#9b3658;--edge:#e7dce2;--paper:#fffdfd}
     *{box-sizing:border-box} body{margin:0;background:#f9f2f5;color:var(--ink);font:14px/1.35 system-ui,-apple-system,sans-serif}
@@ -41,26 +41,26 @@
 <body>
   <main class="page">
     <header class="top">
-      <div><p class="eyebrow">Korea Selatan · 25–31 Maret 2027</p><h1>Cherry Blossom 2027</h1></div>
-      <nav class="dates" id="dates" aria-label="Pilih tanggal itinerary"></nav>
-      <div class="sync"><button id="sync-button" type="button">↻ Sinkronisasi</button><button id="open-print" type="button">Cetak / Simpan PDF</button><p class="sync-status" id="sync-status" role="status"></p></div>
+      <div><p class="eyebrow">South Korea · 25–31 March 2027</p><h1>Cherry Blossom 2027</h1></div>
+      <nav class="dates" id="dates" aria-label="Choose an itinerary date"></nav>
+      <div class="sync"><button id="sync-button" type="button">↻ Sync Google Sheets</button><button id="open-print" type="button">Print / Save PDF</button><p class="sync-status" id="sync-status" role="status"></p></div>
     </header>
     <div class="layout">
-      <section class="map-panel" aria-label="Peta rute harian">
-        <div id="map" aria-label="Peta utama"></div>
-        <div class="view" id="views" aria-label="Cakupan peta" hidden></div>
-        <div class="inset" id="inset" hidden><div id="detail" aria-label="Peta detail"></div><span class="inset-title" id="inset-title"></span></div>
+      <section class="map-panel" aria-label="Daily route map">
+        <div id="map" aria-label="Main map"></div>
+        <div class="view" id="views" aria-label="Map coverage" hidden></div>
+        <div class="inset" id="inset" hidden><div id="detail" aria-label="Detail map"></div><span class="inset-title" id="inset-title"></span></div>
         <p class="notice" id="notice" role="status" hidden></p>
         <p class="route-loading" id="route-loading" role="status" hidden></p>
-        <div class="legend"><p role="status">Rute darat: <span id="routing-status">menunggu peta</span></p><details class="route-issues" id="route-issues" hidden><summary>Segmen yang perlu dicek</summary><ul id="route-issue-list"></ul></details></div>
+        <div class="legend"><p role="status">Ground routes: <span id="routing-status">waiting for map</span></p><details class="route-issues" id="route-issues" hidden><summary>Segments to check</summary><ul id="route-issue-list"></ul></details></div>
       </section>
       <aside class="sidebar" aria-labelledby="day-title">
         <header class="side-head"><p class="kicker" id="day-date"></p><h2 id="day-title" aria-live="polite"></h2><p id="day-count"></p></header>
-        <div class="columns" aria-hidden="true"><span>No.</span><span>Jam</span><span>Nama tempat</span></div>
-        <ol id="stops" aria-label="Destinasi sesuai urutan"></ol>
-        <section class="info" aria-labelledby="budget-title"><h3 id="budget-title">Total budget · Excel</h3><p class="budget-values" id="budget-values"></p><small>Subtotal kolom terpisah, bukan dijumlahkan. Sel kosong tidak dihitung.</small></section>
-        <section class="info" aria-labelledby="route-key-title"><h3 id="route-key-title">Info warna rute</h3><div class="route-key" id="route-key"></div><small id="route-note"></small></section>
-         <footer>Panah menunjukkan arah perjalanan kereta. Klik garis untuk sumber dan status jadwal. <b class="placeholder-point">*</b> = lokasi perkiraan.</footer>
+        <div class="columns" aria-hidden="true"><span>No.</span><span>Time</span><span>Place</span></div>
+        <ol id="stops" aria-label="Stops in itinerary order"></ol>
+        <section class="info" aria-labelledby="budget-title"><h3 id="budget-title">Budget totals</h3><p class="budget-values" id="budget-values"></p><small>Totals are shown separately by currency. Blank cells are excluded.</small></section>
+        <section class="info" aria-labelledby="route-key-title"><h3 id="route-key-title">Route legend</h3><div class="route-key" id="route-key"></div><small id="route-note"></small></section>
+         <footer>Arrows show the direction of rail travel. Select a route line for its source and schedule status. <b class="placeholder-point">*</b> = approximate location.</footer>
       </aside>
     </div>
   </main>
@@ -74,22 +74,22 @@
     const choryang = [35.1210,129.0406], hongdae = [37.5572,126.9237], cgk = [-6.1220,106.6521];
     // [jam, nama tempat, koordinat, perkiraan]. Transport tanpa tujuan baru tidak menjadi stop tambahan.
     let days = [
-      {date:25, weekday:'Kamis', title:'Incheon → Seoul → Busan', inset:'Busan · detail', detail:[2,9], scope:[0,9], regions:[['Busan',2,9]],
+      {date:25, weekday:'Thursday', title:'Incheon → Seoul → Busan', inset:'Busan · detail', detail:[2,9], scope:[0,9], regions:[['Busan',2,9]],
         stops:[
           ['06:50','Incheon Airport (ICN) · landing',icn,true],
           ['10:00','Seoul Station · transit AREX → KTX',seoul],
-          ['13:45','Busan Station · tiba',busan],
+          ['13:45','Busan Station · arrival',busan],
           ['14:00','Airbnb Busan · Choryang',choryang,true],
           ['15:15','Nampo Station · Exit 7',[35.0979,129.0346]],
           ['15:15','Yongdusan Park & Busan Tower',[35.1007,129.0325]],
           ['17:00','Jagalchi Market',[35.0968,129.0307]],
           ['18:30','Gwangbok-ro · ARTBOX / HBAF',[35.0994,129.0310],true],
           ['19:35','Bupyeong Kkangtong Market',[35.1023,129.0268]],
-          ['20:50','Airbnb Busan · kembali',choryang,true]
+          ['20:50','Airbnb Busan · return',choryang,true]
         ]},
-      {date:26, weekday:'Jumat', title:'Busan · Sakura & kuliner',
+      {date:26, weekday:'Friday', title:'Busan · Cherry Blossoms & Food',
         stops:[
-          ['08:00','Airbnb Busan · berangkat',choryang,true],
+          ['08:00','Airbnb Busan · departure',choryang,true],
           ['09:00','Gamcheon Culture Village',[35.0975,129.0107]],
           ['12:15','Al Madina Masjid Busan · Jangnim',[35.080,128.967],true],
           ['13:30','Asha Restaurant · Hadan',[35.1059,128.9664],true],
@@ -97,25 +97,25 @@
           ['17:45','Oncheoncheon Citizens Park',[35.193,129.092]],
           ['18:45','Melbourne Cafe · Oncheoncheon',[35.1932,129.1037],true],
           ['19:45','Hello India Al-Waha · Haeundae',[35.1622,129.1607],true],
-          ['21:30','Airbnb Busan · kembali',choryang,true]
+          ['21:30','Airbnb Busan · return',choryang,true]
         ]},
-      {date:27, weekday:'Sabtu', title:'Busan → Seoul', inset:'Seoul · detail', detail:[4,10], scope:[0,10], regions:[['Busan',0,3],['Seoul',4,10]],
+      {date:27, weekday:'Saturday', title:'Busan → Seoul', inset:'Seoul · detail', detail:[4,10], scope:[0,10], regions:[['Busan',0,3],['Seoul',4,10]],
         stops:[
           ['06:30','Bukhang Waterfront Park',[35.1179,129.0506],true],
           ['07:45','Paris Baguette / area Busan Station',[35.1147,129.0395],true],
-          ['09:15','Airbnb Busan · persiapan check-out',choryang,true],
+          ['09:15','Airbnb Busan · check-out preparation',choryang,true],
           ['11:40','Busan Station · KTX 11:45',busan],
-          ['14:30','Seoul Station · tiba',seoul],
+          ['14:30','Seoul Station · arrival',seoul],
           ['15:30','Airbnb Hongdae · check-in',hongdae,true],
           ['16:00','Namsan Cable Car / N Seoul Tower',[37.5512,126.9882]],
           ['18:45','Myeongdong Shopping Street',[37.5624,126.9850]],
           ['19:45','Olive Young Myeongdong',[37.5637,126.9856]],
-          ['21:00','Cheonggyecheon Stream (opsional)',[37.5691,126.9787]],
-          ['22:10','Airbnb Hongdae · kembali',hongdae,true]
+          ['21:00','Cheonggyecheon Stream (optional)',[37.5691,126.9787]],
+          ['22:10','Airbnb Hongdae · return',hongdae,true]
         ]},
-      {date:28, weekday:'Minggu', title:'Seoul · Istana & Yeouido',
+      {date:28, weekday:'Sunday', title:'Seoul · Palace & Yeouido',
         stops:[
-          ['06:00','Airbnb Hongdae / area jogging',hongdae,true],
+          ['06:00','Airbnb Hongdae / jogging area',hongdae,true],
           ['08:10','Artist Bakery · Anguk',[37.5762,126.9850]],
           ['09:15','Gyeongbokgung Palace · Hanbok',[37.5796,126.9770]],
           ['11:00','Bukchon Hanok Village',[37.5826,126.9830]],
@@ -124,32 +124,32 @@
           ['14:00','VandS Clinic · Myeongdong',[37.5640,126.9837],true],
           ['17:15','Yeouido Hangang Park / Yunjung-ro',[37.5299,126.9233]],
           ['18:45','The Hyundai Seoul',[37.5259,126.9285]],
-          ['21:15','Airbnb Hongdae · kembali',hongdae,true]
+          ['21:15','Airbnb Hongdae · return',hongdae,true]
         ]},
-      {date:29, weekday:'Senin', title:'Seoul · Seongsu & Jamsil',
+      {date:29, weekday:'Monday', title:'Seoul · Seongsu & Jamsil',
         stops:[
-          ['08:30','Kafe / minimarket area Hongdae',hongdae,true],
+          ['08:30','Cafe / convenience store in Hongdae',hongdae,true],
           ['09:50','Seoul Forest Park',[37.5444,127.0374]],
           ['11:15','Seongsu-dong',[37.5446,127.0552],true],
           ['14:05','COEX Mall / Starfield Library',[37.5101,127.0590]],
           ['16:15','Seokchon Lake',[37.5080,127.1005]],
           ['19:15','Gwangjang Market',[37.5701,126.9996]],
-          ['21:35','Airbnb Hongdae · kembali',hongdae,true]
+          ['21:35','Airbnb Hongdae · return',hongdae,true]
         ]},
-      {date:30, weekday:'Selasa', title:'Seoul · Hanok & Sungai Han',
+      {date:30, weekday:'Tuesday', title:'Seoul · Hanok & Han River',
         stops:[
-          ['08:00','Airbnb Hongdae · berangkat',hongdae,true],
+          ['08:00','Airbnb Hongdae · departure',hongdae,true],
           ['09:00','Jayeondo Sogeumppang · Seongsu',[37.5417,127.0545],true],
           ['10:30','Eunpyeong Hanok Village',[37.6411,126.9381]],
           ['11:45','1in1jan · Eunpyeong',[37.6417,126.9379]],
           ['13:00','Jingwansa Temple',[37.6384,126.9470]],
           ['15:00','APM Mall · area Dongdaemun',[37.5667,127.0087],true],
-          ['18:30','Area Sungai Han · makan malam',[37.5299,126.9233],true],
-          ['20:15','Airbnb Hongdae · kembali',hongdae,true]
+          ['18:30','Han River area · dinner',[37.5299,126.9233],true],
+          ['20:15','Airbnb Hongdae · return',hongdae,true]
         ]},
-      {date:31, weekday:'Rabu', title:'Seoul → Jakarta', scope:[0,2], regions:[['Seoul / ICN',0,2],['Jakarta',3,3]],
+      {date:31, weekday:'Wednesday', title:'Seoul → Jakarta', scope:[0,2], regions:[['Seoul / ICN',0,2],['Jakarta',3,3]],
         stops:[
-          ['11:00','Airbnb Hongdae · berangkat',hongdae,true],
+          ['11:00','Airbnb Hongdae · departure',hongdae,true],
           ['12:15','Incheon Airport (ICN) · Terminal 1',icn],
           ['14:50','Incheon Airport (ICN) · take-off',icn],
           ['20:30','Soekarno–Hatta (CGK) · Terminal 3',cgk]
@@ -159,7 +159,7 @@
     // Jumlah kolom F dan G pada sheet Itinerary, per tanggal (termasuk baris transport).
     // null berarti tidak ada angka di kolom mata uang tersebut, bukan biaya nol.
     let budgets = [[2840924,204000],[749225,53800],[1740068,124950],[3594545,248700],[832082,59750],[null,55100],[3298760,null]];
-    const numbers = new Intl.NumberFormat('id-ID');
+    const numbers = new Intl.NumberFormat('en-GB');
 
     const photoFiles = {
       icn:['b/bc','인천국제공항 (1472).jpeg'], seoul:['f/f0','Seoul-station-20181122-072342.jpg'], busan:['a/ab','Busan Station 20200523 001.jpg'],
@@ -178,7 +178,7 @@
       salt:['https://english.visitseoul.net/comm/getImage?srvcId=MEDIA&parentSn=73011&fileTy=MEDIA&fileNo=1','https://english.visitseoul.net/restaurants/saltbread-in-seaside/ENPxtexu0','Visit Seoul'],
       onejan:['https://english.visitseoul.net/comm/getImage?srvcId=POST&parentSn=42104&fileTy=POSTTHUMB&fileNo=1','https://english.visitseoul.net/other/1in1jan/ENP042103','Visit Seoul'],
       waha:['https://tongglobalcdn.visitkorea.or.kr/cms/resource/85/2525285_image2_1.JPG','https://english.visitkorea.or.kr/svc/contents/infoHtmlView.do?vcontsId=138341','Visit Korea'],
-      odari:['https://www.odarijip.com/wp-content/uploads/2026/06/IMG_2368-500x500.jpg','https://www.odarijip.com/?lang=en','Odarijip'],
+      odari:['https://www.odarijip.com/wp-content/uploads/2026/06/IMG_2368-500x500.jpg','https://www.odarijip.com/?lang=id','Odarijip'],
       olive:['https://myeongdongtown.oliveyoung.com/og_image.png','https://myeongdongtown.oliveyoung.com/','Olive Young']
     };
     // Prefix ~ menandai foto kawasan, bukan foto persis properti/gerai.
@@ -202,8 +202,8 @@
     const KTX_LINE = /ktx/i;
     const LINE_1 = /^(?:line\s*)?1$|(?:line\s*1\b)|1호선/i;
     const railIds = {'KTX Gyeongbu':11214334,'AREX Express':9961460,'AREX All-stop':2911378,'Busan Subway Line 1':2201600};
-    const railSource = 'Jalur rel · © OpenStreetMap contributors';
-    const transitReference = new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'});
+    const railSource = 'Rail line · © OpenStreetMap contributors';
+    const transitReference = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'});
     let sections = [
       [[TRAIN,'09:15',AREX_LINE,1],[TRAIN,'11:00',KTX_LINE],WALK,[TRAIN,'15:00',LINE_1],WALK,WALK,WALK,WALK,[TRAIN,'20:30',LINE_1]],
       [TRANSIT,TRANSIT,TRANSIT,TRANSIT,TRANSIT,WALK,[BUS,'19:30'],TRANSIT],
@@ -256,10 +256,10 @@
     }
 
     function scheduleIssue(day,hour) {
-      if (!/^\d{2}:\d{2}$/.test(hour || '') || !Number.isFinite(+itineraryDate(day,hour))) return 'Jam keberangkatan belum valid.';
+      if (!/^\d{2}:\d{2}$/.test(hour || '') || !Number.isFinite(+itineraryDate(day,hour))) return 'The departure time is missing or invalid.';
       const queryFrom = +itineraryDate(day,hour)-100*DAY_MS;
-      if (queryFrom>Date.now()) return `Jadwal di luar cakupan Google Routes. Cek lagi mulai ${transitReference.format(queryFrom)} KST.`;
-      return 'Tanggal di luar cakupan jadwal historis Google Routes.';
+      if (queryFrom>Date.now()) return `This departure is outside the Google Routes schedule window. Check again from ${transitReference.format(queryFrom)} KST.`;
+      return 'This date is outside the Google Routes historical schedule window.';
     }
 
     const distanceBetween = (a,b)=>{
@@ -282,7 +282,7 @@
       const bundled = window.itineraryWalkingShapes || {};
       const cached = footCache[key]?.path || bundled[key];
       const opposite = footCache[reversed]?.path || bundled[reversed];
-      const fromPath = path=>[{path,kind:WALK,source:'Jalur pejalan kaki · © OpenStreetMap contributors'}];
+      const fromPath = path=>[{path,kind:WALK,source:'Walking route · © OpenStreetMap contributors'}];
       const stored = cached || (opposite && [...opposite].reverse());
       if (!refresh && stored) return Promise.resolve(fromPath(stored.map(point)));
       if (cachedOnly) return Promise.resolve(null);
@@ -339,8 +339,8 @@
 
     async function findRoute(day,config,index,service) {
       const fail = (issue,parts=[])=>({parts,issue});
-      if (!day.stops[index-1][2] || !day.stops[index][2]) return fail('Lokasi asal atau tujuan belum ditemukan.');
-      if (config==='unresolved') return fail('Moda transportasi belum jelas. Isi moda pada baris transport di sheet.');
+      if (!day.stops[index-1][2] || !day.stops[index][2]) return fail('The origin or destination could not be located.');
+      if (config==='unresolved') return fail('Transport mode is unclear. Specify the mode in the transport row in Google Sheets.');
       const [mode,hour,requiredLine,maxStops] = Array.isArray(config)?config:[config];
       const origin = point(day.stops[index-1][2]), destination = point(day.stops[index][2]);
       const details = day.stops[index][4];
@@ -352,7 +352,7 @@
       const departureTime = transit ? transitDate(day,departureHour) : null;
       if (!transit && service.preview) {
         const parts = await findFootRoute(origin,destination,{cachedOnly:true});
-        return parts ? {parts} : fail('Lintasan jalan kaki belum tersimpan. Coba Sinkronisasi.');
+        return parts ? {parts} : fail('No walking route is available in local data.');
       }
       // OSM hanya membuktikan geometri rel, bukan jadwal. Jangan pakai ini untuk meloloskan sync.
       async function unscheduledRail() {
@@ -380,7 +380,7 @@
           const second = railPart('Busan Subway Line 3 · Yeonsan → Gangseo-gu Office',2195014,yeonsan3,gangseo,55);
           if (first && second) {
             const [before,after] = await Promise.all([connector(origin,hadan),connector(gangseo,destination)]);
-            return [...(before || []),first,second,...(after || [])].map(part=>({...part,alternative:'Pengganti Bus 125: Line 1 → Line 3 → jalan kaki.'}));
+            return [...(before || []),first,second,...(after || [])].map(part=>({...part,alternative:'Alternative to Bus 125: Line 1 → Line 3 → walk.'}));
           }
         }
         const metro = (!day.iso || day.bundledOrder) && window.itineraryMetroPreview?.[`${day.date}/${index}`];
@@ -389,24 +389,24 @@
           const tasks = [connector(origin,start),...metro.slice(1).map((part,i)=>connector(point(metro[i].path.at(-1)),point(part.path[0]))),connector(end,destination)];
           const walking = await Promise.all(tasks);
           const alternative = (mode===BUS || /\bbus\b/i.test(instruction) || (day.date===26 && index===2))
-            ? 'Alternatif jalan kaki + subway; bukan rute bus.' : 'Opsi via jalur rel terpetakan.';
+            ? 'Walking and subway alternative, not a bus route.' : 'Option via mapped rail lines.';
           return [...metro.flatMap((part,i)=>[...(walking[i] || []),{...part,path:part.path.map(point),kind:TRAIN,source:railSource,alternative}]),...(walking.at(-1) || [])];
         }
         return [];
       }
-      const transitFailure = async issue=>fail(issue,service.preview?(await unscheduledRail()).map(part=>({...part,reference:'Jadwal pada jam itinerary belum terverifikasi'})):[]);
+      const transitFailure = async issue=>fail(issue,service.preview?(await unscheduledRail()).map(part=>({...part,reference:'The scheduled service at the itinerary time has not been verified'})):[]);
       if (transit && !departureTime) return transitFailure(scheduleIssue(day,departureHour));
-      if (service.preview) return transitFailure('Jadwal belum diperiksa. Klik Sinkronisasi untuk cek rute terbaru.');
+      if (service.preview) return transitFailure('The transit schedule has not been verified.');
       if (!transit) {
         const parts = await findFootRoute(origin,destination,{refresh:true});
         if (parts) return {parts};
       }
-      let issue = 'Tidak ada jalur dengan lintasan lengkap dan jadwal yang cocok.';
+      let issue = 'No route has both a complete path and a matching schedule.';
       try {
         if (service.quota) {
-          if (transit) return transitFailure('Kuota Google Routes habis.');
+          if (transit) return transitFailure('Google Routes quota exceeded.');
           const parts = await findFootRoute(origin,destination);
-          return parts ? {parts} : fail('Lintasan jalan kaki tidak tersedia.');
+          return parts ? {parts} : fail('No walking route is available.');
         }
         routesLibrary ||= google.maps.importLibrary('routes');
         const {Route} = await routesLibrary;
@@ -452,7 +452,7 @@
             const line = step.transitDetails?.transitLine;
             const kind = step.travelMode===WALK?WALK:isBus(step)?BUS:isRail(step)?TRAIN:null;
             if (!kind || (kind!==WALK && !line?.shortName && !line?.name)) return null;
-            const scheduled = kind===WALK ? '' : `Jadwal Google Routes: ${transitReference.format(step.transitDetails.departureTime)} → ${transitReference.format(step.transitDetails.arrivalTime)} KST`;
+            const scheduled = kind===WALK ? '' : `Google Routes schedule: ${transitReference.format(step.transitDetails.departureTime)} → ${transitReference.format(step.transitDetails.arrivalTime)} KST`;
             const a = step.startLocation || step.path?.[0], b = step.endLocation || step.path?.at(-1);
             let rail;
             if (kind===TRAIN) {
@@ -468,18 +468,18 @@
             }
             if (!rail && !usablePath(step.path,step.distanceMeters)) return null;
             return {...(rail || {path:step.path,kind,source:'Google Routes',line:line?.shortName || line?.name}),reference:scheduled,
-              alternative:bus125?'Bus 125 dihentikan; ini rute subway pengganti.':null};
+              alternative:bus125?'Bus 125 has been discontinued. This is a subway alternative.':null};
           });
           if (paths.length && paths.every(Boolean) && distanceBetween(origin,paths[0].path[0])<=150 && distanceBetween(destination,paths.at(-1).path.at(-1))<=150 &&
             paths.slice(1).every((part,i)=>distanceBetween(paths[i].path.at(-1),part.path[0])<=150)) return {parts:paths};
         }
       } catch (error) {
         if (/RESOURCE_EXHAUSTED|quota exceeded/i.test(error.message || '')) service.quota = true;
-        issue = service.quota ? 'Kuota Google Routes habis.' : 'Google Routes tidak dapat diakses.';
+        issue = service.quota ? 'Google Routes quota exceeded.' : 'Google Routes is unavailable.';
       }
       if (transit) return transitFailure(issue);
       const parts = await findFootRoute(origin,destination);
-      return parts ? {parts} : fail('Lintasan jalan kaki tidak tersedia.');
+      return parts ? {parts} : fail('No walking route is available.');
     }
 
     async function checkDirections(day,configs,service,isCurrent=()=>true,onProgress=()=>{}) {
@@ -501,7 +501,7 @@
     }
 
     // Day changes and PDF previews use bundled shapes or the local snapshot.
-    // Only synchronize() may call checkDirections with live routing enabled.
+    // Sync also uses local routes; only the itinerary is fetched from Google Sheets.
     const previewService = {preview:true,quota:false};
     function loadDirections(dayIndex) {
       if (routingResults.has(dayIndex)) return Promise.resolve();
@@ -526,7 +526,7 @@
     let syncLoading = '';
     function updateRouteLoading() {
       const loader = $('route-loading'), progress = routingProgress.get(current);
-      const text = syncLoading || (!mainMap ? 'Memuat peta…' : progress ? `Memuat rute ${progress[0]}/${progress[1]}…` : '');
+      const text = syncLoading || (!mainMap ? 'Loading map…' : progress ? `Loading routes ${progress[0]}/${progress[1]}…` : '');
       if (loader.textContent!==text) loader.textContent=text;
       loader.hidden = !text;
       $('map').setAttribute('aria-busy',String(!!text));
@@ -539,9 +539,9 @@
       const actual = results && eligible-(issues?.size || 0);
       const usesOSM = results && [...results.values()].some(parts=>parts?.some(part=>part.source.includes('OpenStreetMap')));
       const status = $('routing-status');
-      status.textContent = !mainMap?'menunggu peta':!results?'memeriksa rute…':`${actual}/${eligible} terverifikasi`;
-      if (results && issues?.size) status.append(` · ${results.size}/${eligible} jalur tampil`);
-      if (results && cachedSnapshot) status.append(' · dari cache');
+      status.textContent = !mainMap?'waiting for map':!results?'checking routes…':`${actual}/${eligible} verified`;
+      if (results && issues?.size) status.append(` · ${results.size}/${eligible} routes shown`);
+      if (results && cachedSnapshot) status.append(' · cached');
       updateRouteLoading();
       const panel = $('route-issues');
       panel.hidden = !issues?.size; panel.open = false;
@@ -553,7 +553,7 @@
           const config = sections[current][i-1];
           const mode = (Array.isArray(config)?config[0]:config)===WALK?'walking':'transit';
           const params = new URLSearchParams({api:'1',origin:stops[i-1][2].join(','),destination:stops[i][2].join(','),travelmode:mode});
-          li.append(' ',externalLink(`https://www.google.com/maps/dir/?${params}`,'Cek Google Maps ↗'));
+          li.append(' ',externalLink(`https://www.google.com/maps/dir/?${params}`,'Check Google Maps ↗'));
           const naver = naverRouteLink(i);
           if (naver) li.append(' · ',naver);
         }
@@ -583,7 +583,7 @@
           if (char!==',') { rows.push(row); row=[]; if (char==='\r' && text[i+1]==='\n') i++; }
         } else field+=char;
       }
-      if (quoted) throw new Error('Format CSV tidak valid.');
+      if (quoted) throw new Error('Invalid CSV format.');
       if (field || row.length) rows.push([...row,field]);
       return rows;
     }
@@ -616,10 +616,10 @@
 
     function readSheet(rows) {
       const header = rows.findIndex(row=>row.some(cell=>norm(cell)==='activity'));
-      if (header<0) throw new Error('Kolom Activity tidak ditemukan.');
+      if (header<0) throw new Error('The Activity column is missing.');
       const names = rows[header].map(norm);
       const fields = ['date','start','end','activity','vendor','price idr','price krw','remarks'];
-      if (fields.slice(0,7).some(name=>!names.includes(name))) throw new Error('Kolom itinerary berubah. Pertahankan Date, Start, End, Activity, Vendor, Price IDR, dan Price KRW.');
+      if (fields.slice(0,7).some(name=>!names.includes(name))) throw new Error('The itinerary columns have changed. Keep Date, Start, End, Activity, Vendor, Price IDR, and Price KRW.');
       const groups = new Map(); let date;
       for (const row of rows.slice(header+1)) {
         const get = name=>String(row[names.indexOf(name)] ?? '').trim();
@@ -628,7 +628,7 @@
         if (!groups.has(date)) groups.set(date,[]);
         groups.get(date).push(Object.fromEntries(fields.slice(1).map(field=>[field,get(field)])));
       }
-      if (!groups.size) throw new Error('Tidak ada itinerary dari 25 Maret 2027.');
+      if (!groups.size) throw new Error('No itinerary was found from 25 March 2027 onward.');
       return [...groups].sort(([a],[b])=>a.localeCompare(b));
     }
 
@@ -658,8 +658,8 @@
       ['Heading to APM Mall','Shopping at APM Mall'],['Free Time / Transport to Han River','Closing Dinner by the River'],
       ['Heading to ICN Airport','Arrived, Immigration, and Luggage Check']
     ].map(pair=>pair.map(norm)));
-    const dateLabels = new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
-    const shortDate = new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'UTC'});
+    const dateLabels = new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+    const shortDate = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
     let placesLibrary;
     const placeCache = new Map();
 
@@ -724,7 +724,7 @@
         }
         const target = !match && /^(?:transport\s*:|heading to)/i.test(activity) ? activity.split(/→|->/).at(-1).replace(/^heading to\s+/i,'').trim() : '';
         const query = target || (activity.includes('→') ? activity.split('→').at(-1).trim() : /^(?:walking|subway|train|bus)(?:\b|\s*\/)/i.test(vendor)?activity:vendor || activity);
-        next.push({stop:[time,original?.[1].replace(/ · KTX \d{2}:\d{2}$/,' · keberangkatan KTX') || query,original?.[2] || null,original?.[3] || !original,{activity,vendor,remarks,query,
+        next.push({stop:[time,original?.[1].replace(/ · KTX \d{2}:\d{2}$/,' · KTX departure') || query,original?.[2] || null,original?.[3] || !original,{activity,vendor,remarks,query,
           transport:explicit && [explicit.activity,explicit.vendor].filter(Boolean).join(' · '),transportEnd:explicit && (sheetTime(explicit.end) || null),
           deadline:explicit ? (explicit.end && !sheetTime(explicit.end) ? 'invalid' : null) : sheetTime(row.start),end:sheetTime(row.end)}],
           photo:match?basePhotos[match.day][match.index]:null,mode,match});
@@ -732,23 +732,23 @@
       }
       const exactOrder = base && next.length===base.stops.length && next.every((entry,i)=>entry.match?.day===dayBaseIndex && entry.match.index===i);
       return {
-        day:{...(exactOrder?base:{}),bundledOrder:!!exactOrder,iso,date,weekday:dateLabels.format(timestamp).split(',')[0],dateLabel:dateLabels.format(timestamp),shortLabel:shortDate.format(timestamp),title:base?.title || 'Itinerary harian',stops:next.map(item=>item.stop)},
+        day:{...(exactOrder?base:{}),bundledOrder:!!exactOrder,iso,date,weekday:dateLabels.formatToParts(timestamp).find(part=>part.type==='weekday').value,dateLabel:dateLabels.format(timestamp),shortLabel:shortDate.format(timestamp),title:base?.title || 'Daily itinerary',stops:next.map(item=>item.stop)},
         photos:next.map(item=>item.photo), sections:next.slice(1).map(item=>item.mode),totals
       };
     }
 
     async function synchronize() {
       const button = $('sync-button'), status = $('sync-status');
-      if (location.protocol==='file:') { status.textContent='Tombol sync tersedia di situs Vercel atau server lokal.'; return; }
-      button.disabled = true; syncLoading = 'Mengambil Google Sheets…'; status.textContent = syncLoading; updateRouteLoading();
+      if (location.protocol==='file:') { status.textContent='Sync is available on the deployed site or a local server.'; return; }
+      button.disabled = true; syncLoading = 'Fetching itinerary from Google Sheets…'; status.textContent = syncLoading; updateRouteLoading();
       try {
         const response = await fetch('/api/itinerary',{cache:'no-store'});
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Google Sheets tidak bisa dibaca.');
+        if (!response.ok) throw new Error(data.error || 'Could not read Google Sheets.');
         const groups = readSheet(data.rows || parseCSV(data.csv));
         const updated = groups.map(buildDay);
-        if (updated.some(result=>!result.day.stops.length)) throw new Error('Ada tanggal tanpa stop yang bisa ditampilkan.');
-        status.textContent = 'Mencocokkan lintasan lokal…';
+        if (updated.some(result=>!result.day.stops.length)) throw new Error('At least one date has no stops to display.');
+        status.textContent = 'Matching local routes…';
         const checked = [];
         for (const {day,sections:configs} of updated) {
           checked.push(await checkDirections(day,configs,previewService));
@@ -760,8 +760,8 @@
         checked.forEach(({results,issues},i)=>{routingResults.set(i,results); routingIssues.set(i,issues);});
         const cacheSaved = saveSnapshot(); cachedSnapshot = false;
         renderDates(); setDay(Math.max(0,days.findIndex(day=>day.iso===activeISO)));
-        status.textContent = `Jadwal tersinkron · lintasan dari data lokal, bukan verifikasi jadwal transportasi${cacheSaved?'':' · cache tidak tersimpan'}`;
-      } catch (error) { status.textContent = `${error.message} Data sebelumnya tetap tampil.`; }
+        status.textContent = `Itinerary synced · paths use local data; transit schedules are not verified${cacheSaved?'':' · changes could not be cached'}`;
+      } catch (error) { status.textContent = `${error.message} The previous itinerary is still displayed.`; }
       finally { button.disabled=false; syncLoading=''; updateRouteLoading(); }
     }
 
@@ -778,13 +778,38 @@
         return [hour,name,position,approx,sheetDetails];
       })}));
       const constraints = new Map([[KTX_LINE,'KTX'],[AREX_LINE,'AREX'],[LINE_1,'BUSAN1']]);
-      return writeLocal(snapshotKey,{saved:Date.now(),days:cleanDays,budgets,stopPhotos,
+      return writeLocal(snapshotKey,{language:'en',saved:Date.now(),days:cleanDays,budgets,stopPhotos,
         sections:sections.map(configs=>configs.map(config=>Array.isArray(config)?[config[0],config[1],constraints.get(config[2]) || null,config[3]]:config)),
         routes:[...routingResults].map(([day,result])=>[day,[...result].map(([i,parts])=>[i,parts.map(part=>({
           path:part.path.map(p=>[coordValue(p,'lat'),coordValue(p,'lng')]),kind:part.kind,styleKey:routeStyleKey(part.kind,part.line),
-          source:part.osmId || part.source.includes('OpenStreetMap') ? part.source : 'Google Routes · geometri cache',osmId:part.osmId,
+          source:part.osmId || part.source.includes('OpenStreetMap') ? part.source : 'Google Routes · cached route geometry',osmId:part.osmId,
           line:part.osmId ? part.line : undefined
          }))])]),issues:[...routingIssues].map(([day,issues])=>[day,[...issues]])});
+    }
+
+    // Older snapshots include generated Indonesian labels alongside unmodified sheet rows.
+    function localizeCachedDay(day) {
+      const timestamp = new Date(`${day.iso}T12:00:00Z`);
+      return {...day,weekday:dateLabels.formatToParts(timestamp).find(part=>part.type==='weekday').value,dateLabel:dateLabels.format(timestamp),
+        shortLabel:shortDate.format(timestamp),title:baseDays.find(base=>`2027-03-${base.date}`===day.iso)?.title || 'Daily itinerary',
+        stops:day.stops.map(([hour,name,position,approx,details])=>{
+          const match=known.get(`${norm(details?.activity)}|${norm(details?.vendor)}`);
+          const original=match && baseDays[match.day].stops[match.index][1];
+          return [hour,original?.replace(/ · KTX \d{2}:\d{2}$/,' · KTX departure') || name,position,approx,details];
+        })};
+    }
+
+    function localizeCachedIssue(issue,day,config,index) {
+      if (issue.startsWith('Jadwal di luar cakupan Google Routes.') || issue==='Tanggal di luar cakupan jadwal historis Google Routes.') {
+        return scheduleIssue(day,(Array.isArray(config)?config[1]:null) || day.stops[index-1][0]);
+      }
+      return ({
+        'Jam keberangkatan belum valid.':'The departure time is missing or invalid.',
+        'Lokasi asal atau tujuan belum ditemukan.':'The origin or destination could not be located.',
+        'Moda transportasi belum jelas. Isi moda pada baris transport di sheet.':'Transport mode is unclear. Specify the mode in the transport row in Google Sheets.',
+        'Lintasan jalan kaki belum tersimpan. Coba Sinkronisasi.':'No walking route is available in local data.',
+        'Jadwal belum diperiksa. Klik Sinkronisasi untuk cek rute terbaru.':'The transit schedule has not been verified.'
+      })[issue] || 'This route or schedule has not been verified.';
     }
 
     function restoreSnapshot() {
@@ -796,12 +821,18 @@
       try {
         const constraints = {KTX:KTX_LINE,AREX:AREX_LINE,BUSAN1:LINE_1};
         const configs = cache.sections.map(row=>row.map(config=>Array.isArray(config)?[config[0],config[1],constraints[config[2]],config[3]]:config));
+        const legacy = cache.language!=='en';
         const restored = cache.routes.map(([day,entries])=>[day,new Map(entries.map(([i,parts])=>[i,parts.map(part=>({...part,path:part.path.map(point),
-          reference:part.kind===WALK?'':`Diperiksa ${transitReference.format(cache.saved)} KST · sinkronkan untuk cek lagi`}))]))]);
+          source:legacy?(part.source.includes('OpenStreetMap')?(part.kind===WALK?'Walking route · © OpenStreetMap contributors':railSource):'Google Routes · cached route geometry'):part.source,
+          reference:part.kind===WALK?'':`Cached on ${transitReference.format(cache.saved)} KST`}))]))]);
         if (!cache.days.length || cache.days.length!==restored.length || cache.days.length!==configs.length) return;
-        days=cache.days; budgets=cache.budgets; stopPhotos=cache.stopPhotos; sections=configs;
+        days=legacy?cache.days.map(localizeCachedDay):cache.days; budgets=cache.budgets; stopPhotos=cache.stopPhotos; sections=configs;
         const savedIssues=new Map(cache.issues || []);
-        restored.forEach(([i,result])=>{routingResults.set(i,result); routingIssues.set(i,new Map(savedIssues.get(i) || []));});
+        restored.forEach(([i,result])=>{
+          routingResults.set(i,result);
+          routingIssues.set(i,new Map((savedIssues.get(i) || []).map(([index,issue])=>
+            [index,legacy?localizeCachedIssue(issue,days[i],configs[i][index-1],index):issue])));
+        });
         cachedSnapshot=true;
       } catch { /* A malformed or obsolete cache must not replace the bundled itinerary. */ }
     }
@@ -826,8 +857,8 @@
       };
       const from = endpoint(day.stops[index-1]), to = endpoint(day.stops[index]);
       if (!from || !to) return null;
-      const link = externalLink(`https://map.naver.com/p/directions/${from}/${to}/-/${mode===WALK?'walk':'transit'}`,'Cek rute di NAVER Map ↗');
-      link.title = 'Buka rute pembanding; tanggal dan jam itinerary tidak diteruskan.';
+      const link = externalLink(`https://map.naver.com/p/directions/${from}/${to}/-/${mode===WALK?'walk':'transit'}`,'Check route on NAVER Map ↗');
+      link.title = 'Open an alternative route planner. The itinerary date and time are not included.';
       return link;
     }
 
@@ -844,18 +875,18 @@
         for (const width of [500,960,330]) retries.push([`https://thumb.wikimedia.org/wikipedia/commons/thumb/${hash}/${encoded}/${width}px-${encoded}${suffix}`,source,'Wikimedia Commons']);
       } else if (externalPhotos[key]) retries.push(externalPhotos[key]);
       const image = document.createElement('img'); image.className = 'place-photo';
-      image.alt = `${area?'Foto referensi kawasan untuk':'Foto'} ${name}`;
+      image.alt = `${area?'Area reference photo for':'Photo of'} ${name}`;
       const caption = document.createElement('figcaption');
       function nextPhoto() {
         const next = retries.shift();
         if (!next) {
           if (photoFallbacks[key]) { fillPhoto(figure,photoFallbacks[key],name); return; }
           figure.replaceChildren(caption);
-          caption.textContent = 'Foto tidak berhasil dimuat.';
+          caption.textContent = 'The photo could not be loaded.';
           return;
         }
         const [url,source,credit] = next;
-        caption.replaceChildren(`${area?'Foto referensi kawasan':'Foto lokasi'} · `,externalLink(source,`${credit} ↗`));
+        caption.replaceChildren(`${area?'Area reference photo':'Location photo'} · `,externalLink(source,`${credit} ↗`));
         image.src = url;
       }
       image.addEventListener('error',nextPhoto);
@@ -873,9 +904,9 @@
       if (photoKey) fillPhoto(figure,photoKey,name);
       else {
         const caption = document.createElement('figcaption');
-        const missing = 'Foto lokasi belum tersedia. Lihat hasil pencarian Google di bawah.';
+        const missing = 'No location photo is available. See the Google Images results below.';
         if (details?.photo) {
-          const img = document.createElement('img'); img.className='place-photo'; img.alt=`Foto ${name}`; img.src=details.photo.url;
+          const img = document.createElement('img'); img.className='place-photo'; img.alt=`Photo of ${name}`; img.src=details.photo.url;
           caption.append(details.photo.credit || 'Google Maps');
           if (details.photo.source) caption.append(' · ',externalLink(details.photo.source,'Google Maps ↗'));
           img.onerror = () => { img.remove(); caption.textContent=missing; };
@@ -884,16 +915,16 @@
         figure.append(caption);
       }
       const links = document.createElement('p');
-      const searchName = name.startsWith('Airbnb Busan')?'Choryang-dong Busan':name.startsWith('Airbnb Hongdae')?'Hongdae Seoul':name.replace(/ · (?:kembali|berangkat|tiba|landing|take-off).*$/,'');
+      const searchName = name.startsWith('Airbnb Busan')?'Choryang-dong Busan':name.startsWith('Airbnb Hongdae')?'Hongdae Seoul':name.replace(/ · (?:kembali|berangkat|tiba|return|departure|arrival|landing|take-off).*$/,'');
       const query = encodeURIComponent(`${searchName} ${current===6 && index===3?'Jakarta':'Korea'}`);
       links.append(externalLink(`https://www.google.com/maps/search/?api=1&query=${query}`,'Google Maps ↗'),' · ',
-        externalLink(`https://www.google.com/search?tbm=isch&q=${query}`,'Foto lain di Google ↗'));
+        externalLink(`https://www.google.com/search?tbm=isch&q=${query}`,'More photos on Google ↗'));
       const naver = naverRouteLink(index);
       if (naver) links.append(' · ',naver);
       card.append(title,figure);
       if (details) {
         const summary = document.createElement('p');
-        summary.textContent = [details.activity,details.vendor,details.end && `Selesai ${details.end}`,details.remarks].filter(Boolean).join(' · ');
+        summary.textContent = [details.activity,details.vendor,details.end && `Ends at ${details.end}`,details.remarks].filter(Boolean).join(' · ');
         card.append(summary);
       }
       card.append(links);
@@ -907,10 +938,10 @@
         label.textContent = value===null?`${currency}: —`:`${symbol}${numbers.format(value)}`;
         return label;
       }));
-      const items = [[WALK,'Jalan kaki'],[TRAIN,'Kereta / subway →'],[BUS,'Bus']];
+      const items = [[WALK,'Walking'],[TRAIN,'Train / subway →'],[BUS,'Bus']];
       if (sections[index].some(config=>Array.isArray(config) && config[2]===AREX_LINE)) items.push(['AREX','AREX']);
       if (sections[index].some(config=>Array.isArray(config) && config[2]===KTX_LINE)) items.push(['KTX','KTX Gyeongbu']);
-      items.push(['reverse','Arah balik di rel sama →']);
+      items.push(['reverse','Opposite direction on the same line →']);
       $('route-key').replaceChildren(...items.map(([kind,name])=>{
         const label = document.createElement('span');
         const line = document.createElement('i'); line.style.color = kind==='reverse'?reverseRailColor:colors[kind];
@@ -918,16 +949,16 @@
       }));
       const retiredBus = !days[index].iso ? days[index].date===26 : days[index].stops.some(stop=>/\bbus\s*125\b/i.test(stop[4]?.transport || ''));
       $('route-note').textContent = retiredBus
-        ? 'Bus 125 dihentikan. Alternatif Hadan → Daejeo: Line 1 → Line 3 → jalan kaki.' : days[index].iso ? '' : [
-        'AREX Express ke Seoul Station → KTX Gyeongbu ke Busan.',
-        'Subway dan bus lokal di Busan.',
-        'KTX Gyeongbu ke Seoul → AREX menuju Hongdae.',
-        'Subway Seoul; segmen antar-spot dekat ditempuh jalan kaki.',
-        'Subway Seoul dari Hongdae menuju Seongsu, COEX, dan Jamsil.',
-        'Subway dan bus lokal; titik makan malam masih perkiraan.',
-        'AREX ke ICN. Lintasan penerbangan tidak digambar.'
+        ? 'Bus 125 has been discontinued. Alternative from Hadan to Daejeo: Line 1 → Line 3 → walk.' : days[index].iso ? '' : [
+        'AREX Express to Seoul Station → KTX Gyeongbu to Busan.',
+        'Subway and local buses in Busan.',
+        'KTX Gyeongbu to Seoul → AREX to Hongdae.',
+        'Seoul subway, with short walks between nearby stops.',
+        'Seoul subway from Hongdae to Seongsu, COEX, and Jamsil.',
+        'Subway and local buses; the dinner location is approximate.',
+        'AREX to ICN. Flight paths are not shown.'
       ][index];
-      if (!retiredBus && sections[index].includes(FLIGHT)) $('route-note').textContent='Lintasan penerbangan tidak digambar.';
+      if (!retiredBus && sections[index].includes(FLIGHT)) $('route-note').textContent='Flight paths are not shown.';
       if (retiredBus) {
         $('route-note').append(' ',externalLink('https://www.google.com/maps/dir/?api=1&origin=Hadan+Station+Busan&destination=Daejeo+Ecological+Park+Busan&travelmode=transit','Google Maps ↗'));
       }
@@ -1045,9 +1076,9 @@
         if (offsets?.some(Boolean)) state.railOffsets.push({path,offsets,polylines});
         route.addListener('click',event=>{
           const content = document.createElement('span');
-          const mode = {[WALK]:'Jalan kaki',[TRAIN]:'Kereta / subway',[BUS]:'Bus'}[kind];
+          const mode = {[WALK]:'Walking',[TRAIN]:'Train / subway',[BUS]:'Bus'}[kind];
           content.textContent = `#${index} → #${index+1} · ${[mode,line,source,reference,alternative].filter(Boolean).join(' · ')}`;
-          if (osmId) content.append(' · ',externalLink(`https://www.openstreetmap.org/relation/${osmId}`,'Lihat rel ↗'));
+          if (osmId) content.append(' · ',externalLink(`https://www.openstreetmap.org/relation/${osmId}`,'View rail line ↗'));
           const naver = naverRouteLink(index);
           if (naver) content.append(' · ',naver);
           routeTooltip.setContent(content);
@@ -1149,9 +1180,9 @@
       selected = -1;
       const day = days[index];
       dateButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
-      $('day-date').textContent = `Day ${index+1} · ${day.dateLabel || `${day.weekday}, ${day.date} Maret`}`;
+      $('day-date').textContent = `Day ${index+1} · ${day.dateLabel || `${day.weekday}, ${day.date} March`}`;
       $('day-title').textContent = day.title;
-      $('day-count').textContent = `${day.stops.length} titik rute · ${day.date===31 ? 'KST / WIB' : 'KST (UTC+9)'}`;
+      $('day-count').textContent = `${day.stops.length} stops · ${day.date===31 ? 'KST / Western Indonesia Time' : 'KST (UTC+9)'}`;
       $('inset-title').textContent = day.inset || '';
       updateDayInfo(index);
       stopButtons = day.stops.map(([hour,name,,approx],i)=>{
@@ -1174,7 +1205,7 @@
       $('stops').replaceChildren(...stopButtons.map(b=>b.parentNode));
       const views = $('views');
       views.hidden = !mainMap || !day.regions;
-      views.replaceChildren(...(day.regions ? ['Ikhtisar',...day.regions.map(r=>r[0])].map((label,i)=>{
+      views.replaceChildren(...(day.regions ? ['Overview',...day.regions.map(r=>r[0])].map((label,i)=>{
         const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
         button.addEventListener('click',()=>setView(i)); return button;
       }) : []));
@@ -1186,7 +1217,7 @@
     function renderDates() {
       dateButtons = days.map((day,i)=>{
         const button = document.createElement('button'); button.type = 'button'; button.textContent = day.shortLabel || `${day.date} Mar`;
-        button.setAttribute('aria-label',day.dateLabel || `${day.weekday}, ${day.date} Maret 2027`);
+        button.setAttribute('aria-label',day.dateLabel || `${day.weekday}, ${day.date} March 2027`);
         button.addEventListener('click',()=>setDay(i)); return button;
       });
       $('dates').replaceChildren(...dateButtons);
@@ -1195,7 +1226,7 @@
       const snapshot=days, indexes=snapshot.flatMap((_,i)=>selected===null || Number(selected)===i?[i]:[]);
       // Routing previews are local data; printing must not depend on a usable map widget.
       if (withMaps) for (const i of indexes) await loadDirections(i);
-      if (snapshot!==days) throw new Error('Itinerary baru tersinkron. Buka ulang pratinjau.');
+      if (snapshot!==days) throw new Error('The itinerary was just updated. Reopen the print preview.');
       return indexes.map(i=>{
         const day=days[i], results=routingResults.get(i), issues=routingIssues.get(i);
         const parts=[...(results || [])].flatMap(([to,segments])=>segments.map(part=>({
@@ -1210,19 +1241,19 @@
         const regions=day.date===25 && day.regions?.length===1?[['Incheon → Seoul',0,1],...day.regions]:day.regions;
         const transferTitles=day.date===25?{'2:3':'Seoul → Busan'}:null;
         const items=day.stops.map(([time,name,position,approx,detail],j)=>({number:j+1,time,position,approx,title:name,
-          details:[detail?.activity || (!day.iso && baseActivities[i]?.[j]),detail?.vendor || (!day.iso && baseVendors[i]?.[j]),detail?.transport,detail?.end && `Selesai ${detail.end}`,detail?.remarks,
+          details:[detail?.activity || (!day.iso && baseActivities[i]?.[j]),detail?.vendor || (!day.iso && baseVendors[i]?.[j]),detail?.transport,detail?.end && `Ends at ${detail.end}`,detail?.remarks,
             ...new Set((results?.get(j) || []).flatMap(part=>[part.line,part.alternative]).filter(Boolean)),issues?.get(j)].filter(Boolean).join(' · ')}));
         const budget=budgets[i].flatMap((value,j)=>value===null?[]:[`${j?'₩':'Rp'}${numbers.format(value)}`]).join(' · ');
-        return {date:day.dateLabel || `${day.weekday}, ${day.date} Maret 2027`,title:day.title,parts,items,budget,
+        return {date:day.dateLabel || `${day.weekday}, ${day.date} March 2027`,title:day.title,parts,items,budget,
            areas:regions?.map(([label,lo,hi])=>[label,lo+1,hi+1]),transferTitles,
-           note:!results && withMaps?'Geometri lintasan darat belum tersedia.':issues?.size?'Beberapa lintasan atau jadwal belum terverifikasi; lihat keterangan timeline.':''};
+           note:!results && withMaps?'Ground route geometry is not available yet.':issues?.size?'Some paths or schedules are unverified. See the timeline notes.':''};
       });
     }});
     $('sync-button').addEventListener('click',synchronize);
     restoreSnapshot();
     renderDates();
     setDay(0);
-    window.gm_authFailure = () => showNotice('Google Maps menolak akses. Periksa API key, Maps JavaScript API, billing, dan pembatasan domain.');
+    window.gm_authFailure = () => showNotice('Google Maps denied access. Check the API key, Maps JavaScript API, billing, and domain restrictions.');
     window.initItineraryMap = () => {
       window.dispatchEvent(new Event('itinerary-google-maps-ready'));
       mainMap = createMap('map',false);
@@ -1241,16 +1272,16 @@
     function mapsUnavailable(message) {
       $('route-loading').hidden = true;
       $('map').setAttribute('aria-busy','false');
-      $('routing-status').textContent = 'peta tidak tersedia';
+      $('routing-status').textContent = 'map unavailable';
       showNotice(message);
     }
     // Public browser key. Restrict allowed HTTP referrers in Google Cloud.
     const googleScript = document.createElement('script');
     googleScript.async = true;
-    const mapsParams = new URLSearchParams({key:'AIzaSyAsWHZ1sdNL4NhdYZXTste_FdZIXN_yw3I',loading:'async',callback:'initItineraryMap',language:'id'});
+    const mapsParams = new URLSearchParams({key:'AIzaSyAsWHZ1sdNL4NhdYZXTste_FdZIXN_yw3I',loading:'async',callback:'initItineraryMap',language:'en'});
     googleScript.src = `https://maps.googleapis.com/maps/api/js?${mapsParams}`;
-    googleScript.onerror = () => mapsUnavailable('Google Maps tidak termuat. Cek koneksi internet.');
-    window.gm_authFailure = () => mapsUnavailable('Google Maps menolak API key. Cek izin API dan domain di Google Cloud.');
+    googleScript.onerror = () => mapsUnavailable('Google Maps could not load. Check your internet connection.');
+    window.gm_authFailure = () => mapsUnavailable('Google Maps rejected the API key. Check API and domain permissions in Google Cloud.');
     document.head.append(googleScript);
   </script>
 </body>
