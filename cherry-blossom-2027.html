@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cherry Blossom 2027 · Peta Itinerary</title>
+  <link rel="stylesheet" href="./print-itinerary.css">
   <style>
     :root{color-scheme:light;--ink:#28242a;--muted:#605660;--accent:#9b3658;--edge:#e7dce2;--paper:#fffdfd}
     *{box-sizing:border-box} body{margin:0;background:#f9f2f5;color:var(--ink);font:14px/1.35 system-ui,-apple-system,sans-serif}
@@ -42,7 +43,7 @@
     <header class="top">
       <div><p class="eyebrow">Korea Selatan · 25–31 Maret 2027</p><h1>Cherry Blossom 2027</h1></div>
       <nav class="dates" id="dates" aria-label="Pilih tanggal itinerary"></nav>
-      <div class="sync"><button id="sync-button" type="button">↻ Sinkronisasi</button><p class="sync-status" id="sync-status" role="status"></p></div>
+      <div class="sync"><button id="sync-button" type="button">↻ Sinkronisasi</button><button id="open-print" type="button">Cetak / Simpan PDF</button><p class="sync-status" id="sync-status" role="status"></p></div>
     </header>
     <div class="layout">
       <section class="map-panel" aria-label="Peta rute harian">
@@ -66,6 +67,7 @@
   <script src="./rail-shapes.js"></script>
   <script src="./walking-shapes.js"></script>
   <script src="./metro-preview.js"></script>
+  <script src="./print-itinerary.js"></script>
   <script>
     'use strict';
     const icn = [37.4492,126.4504], seoul = [37.5547,126.9707], busan = [35.1152,129.0416];
@@ -237,7 +239,7 @@
       known.set(key,{day:d,index:i});
     }));
     const sameDayExtras = new Set(['Brunch Gimbab / Rice','Shower & Preparation','Rejuran DNA Salmon','Photostop at Jingwansa Temple','Immigration and Luggage Check'].map(norm));
-    const routingJobs = new Set(), routingResults = new Map(), routingIssues = new Map(), routingProgress = new Map();
+    const routingJobs = new Map(), routingResults = new Map(), routingIssues = new Map(), routingProgress = new Map();
     let routesLibrary, footQueue = Promise.resolve();
     let syncGeneration = 0;
     const snapshotKey = 'cherry-sync-v1';
@@ -499,19 +501,24 @@
     }
 
     const previewService = {preview:true,quota:false};
-    async function loadDirections(dayIndex) {
-      if (routingJobs.has(dayIndex) || routingResults.has(dayIndex)) return;
+    function loadDirections(dayIndex) {
+      if (routingResults.has(dayIndex)) return Promise.resolve();
+      if (routingJobs.has(dayIndex)) return routingJobs.get(dayIndex);
       const generation = syncGeneration;
-      routingJobs.add(dayIndex);
-      const {results,issues} = await checkDirections(days[dayIndex],sections[dayIndex],previewService,()=>generation===syncGeneration,(done,total)=>{
+      const job=checkDirections(days[dayIndex],sections[dayIndex],previewService,()=>generation===syncGeneration,(done,total)=>{
         routingProgress.set(dayIndex,[done,total]);
         if (current===dayIndex) updateRouteLoading();
+      }).then(({results,issues})=>{
+        if (generation!==syncGeneration) return;
+        routingResults.set(dayIndex,results);
+        routingIssues.set(dayIndex,issues);
+        routingProgress.delete(dayIndex);
+        if (current===dayIndex) { refresh(true); updateRoutingStatus(); }
+      }).finally(()=>{
+        if (routingJobs.get(dayIndex)===job) routingJobs.delete(dayIndex);
       });
-      if (generation!==syncGeneration) return;
-      routingResults.set(dayIndex,results);
-      routingIssues.set(dayIndex,issues);
-      routingProgress.delete(dayIndex);
-      if (current===dayIndex) { refresh(true); updateRoutingStatus(); }
+      routingJobs.set(dayIndex,job);
+      return job;
     }
 
     let syncLoading = '';
@@ -545,6 +552,8 @@
           const mode = (Array.isArray(config)?config[0]:config)===WALK?'walking':'transit';
           const params = new URLSearchParams({api:'1',origin:stops[i-1][2].join(','),destination:stops[i][2].join(','),travelmode:mode});
           li.append(' ',externalLink(`https://www.google.com/maps/dir/?${params}`,'Cek Google Maps ↗'));
+          const naver = naverRouteLink(i);
+          if (naver) li.append(' · ',naver);
         }
         return li;
       }));
@@ -828,6 +837,25 @@
       return link;
     }
 
+    // NAVER's public route planner accepts longitude, latitude and a display name.
+    // It opens externally and does not verify the itinerary's scheduled departure.
+    function naverRouteLink(index) {
+      const day = days[current];
+      const config = sections[current]?.[index-1];
+      const mode = Array.isArray(config)?config[0]:config;
+      if (!mode || mode===FLIGHT) return null;
+      const endpoint = stop=>{
+        const [lat,lng] = stop?.[2] || [];
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat<33 || lat>39 || lng<124 || lng>132) return null;
+        return `${lng},${lat},${encodeURIComponent(stop[1].replaceAll(',',' '))},,PLACE_POI`;
+      };
+      const from = endpoint(day.stops[index-1]), to = endpoint(day.stops[index]);
+      if (!from || !to) return null;
+      const link = externalLink(`https://map.naver.com/p/directions/${from}/${to}/-/${mode===WALK?'walk':'transit'}`,'Cek rute di NAVER Map ↗');
+      link.title = 'Buka rute pembanding; tanggal dan jam itinerary tidak diteruskan.';
+      return link;
+    }
+
     function fillPhoto(figure,photoKey,name) {
       const area = photoKey.startsWith('~');
       const key = area ? photoKey.slice(1) : photoKey;
@@ -885,6 +913,8 @@
       const query = encodeURIComponent(`${searchName} ${current===6 && index===3?'Jakarta':'Korea'}`);
       links.append(externalLink(`https://www.google.com/maps/search/?api=1&query=${query}`,'Google Maps ↗'),' · ',
         externalLink(`https://www.google.com/search?tbm=isch&q=${query}`,'Foto lain di Google ↗'));
+      const naver = naverRouteLink(index);
+      if (naver) links.append(' · ',naver);
       card.append(title,figure);
       if (details) {
         const summary = document.createElement('p');
@@ -1042,6 +1072,8 @@
           const mode = {[WALK]:'Jalan kaki',[TRAIN]:'Kereta / subway',[BUS]:'Bus'}[kind];
           content.textContent = `#${index} → #${index+1} · ${[mode,line,source,reference,alternative].filter(Boolean).join(' · ')}`;
           if (osmId) content.append(' · ',externalLink(`https://www.openstreetmap.org/relation/${osmId}`,'Lihat rel ↗'));
+          const naver = naverRouteLink(index);
+          if (naver) content.append(' · ',naver);
           routeTooltip.setContent(content);
           routeTooltip.setPosition(event.latLng);
           routeTooltip.open({map,shouldFocus:false});
@@ -1137,6 +1169,7 @@
 
     function setDay(index) {
       current = index;
+      $('open-print').dataset.day=String(index);
       selected = -1;
       const day = days[index];
       dateButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
@@ -1182,6 +1215,31 @@
       });
       $('dates').replaceChildren(...dateButtons);
     }
+    window.installItineraryPrint({getMap:()=>mainMap?.map,readDays:async selected=>{
+      const snapshot=days, indexes=snapshot.flatMap((_,i)=>selected===null || Number(selected)===i?[i]:[]);
+      if (mainMap) for (const i of indexes) await loadDirections(i);
+      if (snapshot!==days) throw new Error('Itinerary baru tersinkron. Buka ulang pratinjau.');
+      return indexes.map(i=>{
+        const day=days[i], results=routingResults.get(i), issues=routingIssues.get(i);
+        const parts=[...(results || [])].flatMap(([to,segments])=>segments.map(part=>({
+          ...part,kind:routeStyleKey(part.kind,part.line),from:to,to:to+1,
+          path:part.path.map(p=>[coordValue(p,'lat'),coordValue(p,'lng')])
+        })));
+        sections[i].forEach((mode,j)=>{
+          if (mode===FLIGHT && day.stops[j]?.[2] && day.stops[j+1]?.[2]) {
+            parts.push({kind:FLIGHT,from:j+1,to:j+2,path:[day.stops[j][2],day.stops[j+1][2]]});
+          }
+        });
+        const regions=day.date===25 && day.regions?.length===1?[['Incheon / Seoul',0,1],...day.regions]:day.regions;
+        const items=day.stops.map(([time,name,position,approx,detail],j)=>({number:j+1,time,position,approx,title:name,
+          details:[detail?.activity || (!day.iso && baseActivities[i]?.[j]),detail?.vendor || (!day.iso && baseVendors[i]?.[j]),detail?.transport,detail?.end && `Selesai ${detail.end}`,detail?.remarks,
+            ...new Set((results?.get(j) || []).flatMap(part=>[part.line,part.alternative]).filter(Boolean)),issues?.get(j)].filter(Boolean).join(' · ')}));
+        const budget=budgets[i].flatMap((value,j)=>value===null?[]:[`${j?'₩':'Rp'}${numbers.format(value)}`]).join(' · ');
+        return {date:day.dateLabel || `${day.weekday}, ${day.date} Maret 2027`,title:day.title,parts,items,budget,
+          areas:regions?.map(([label,lo,hi])=>[label,lo+1,hi+1]),
+          note:!results?'Geometri lintasan darat belum tersedia.':issues?.size?'Beberapa lintasan atau jadwal belum terverifikasi; lihat keterangan timeline.':''};
+      });
+    }});
     $('sync-button').addEventListener('click',synchronize);
     restoreSnapshot();
     renderDates();
