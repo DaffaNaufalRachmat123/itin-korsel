@@ -1215,7 +1215,7 @@
       });
       $('dates').replaceChildren(...dateButtons);
     }
-    window.installItineraryPrint({getMap:()=>mainMap?.map,readDays:async selected=>{
+    window.installItineraryPrint({readDays:async selected=>{
       const snapshot=days, indexes=snapshot.flatMap((_,i)=>selected===null || Number(selected)===i?[i]:[]);
       if (mainMap) for (const i of indexes) await loadDirections(i);
       if (snapshot!==days) throw new Error('Itinerary baru tersinkron. Buka ulang pratinjau.');
