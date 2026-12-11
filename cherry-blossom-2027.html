@@ -1044,7 +1044,7 @@
         segments.forEach(segment=>segment.path.forEach(position=>bounds.extend(position)));
         const overviewInset = !mini && day.inset && activeView === 0;
         if (bounds.isEmpty()) { map.setCenter(point(seoul)); map.setZoom(6); }
-        else if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
+        else if (bounds.getNorthEast()?.equals(bounds.getSouthWest())) {
           map.setCenter(bounds.getCenter());
           map.setZoom(15);
         } else {
