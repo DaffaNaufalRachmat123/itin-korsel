@@ -195,8 +195,8 @@
 
     // Satu aturan untuk setiap perpindahan, sesuai urutan stop. Nama jalur wajib
     // diperiksa bila menjadi bagian penting dari itinerary (AREX, KTX, Line 1).
-    const WALK = 'WALKING', TRAIN = 'TRAIN', BUS = 'BUS', TRANSIT = 'TRANSIT', FLIGHT = 'FLIGHT';
-    const colors = {[WALK]:'#087d31',[TRAIN]:'#003bd6',[BUS]:'#b34b00',KTX:'#7900ad',AREX:'#007b8c'};
+    const WALK = 'WALKING', TRAIN = 'TRAIN', BUS = 'BUS', TRANSIT = 'TRANSIT', FLIGHT = 'FLIGHT', TAXI='TAXI';
+    const colors = {[WALK]:'#087d31',[TRAIN]:'#003bd6',[BUS]:'#b34b00',[TAXI]:'#805218',SUBWAY:'#a10048',TRAM:'#2654ad',KTX:'#7900ad',AREX:'#007b8c'};
     const reverseRailColor = '#ce004b';
     const AREX_LINE = /arex|airport railroad|airport railway|공항철도|a\s*rex/i;
     const KTX_LINE = /ktx/i;
@@ -345,6 +345,18 @@
       const origin = point(day.stops[index-1][2]), destination = point(day.stops[index][2]);
       const details = day.stops[index][4];
       const instruction = details?.transport || details?.vendor || '';
+      if (distanceBetween(origin,destination)<10) return {parts:[]};
+      if (mode===TAXI) {
+        if (service.preview || service.quota) return fail('No taxi path is available in local data.');
+        try {
+          routesLibrary ||= google.maps.importLibrary('routes');
+          const {Route}=await routesLibrary;
+          const {routes,fallbackInfo}=await Route.computeRoutes({origin,destination,travelMode:'DRIVING',fields:['path'],polylineQuality:'HIGH_QUALITY',region:'kr',language:'en'});
+          const path=routes?.[0]?.path;
+          if (!fallbackInfo && usablePath(path) && distanceBetween(origin,path[0])<=150 && distanceBetween(destination,path.at(-1))<=150) return {parts:[{path,kind:TAXI,source:'Google Routes'}]};
+        } catch (error) { if (/quota|RESOURCE_EXHAUSTED/i.test(String(error))) service.quota=true; }
+        return fail('No taxi path is available.');
+      }
       const bus125 = /\bbus\s*125\b/i.test(instruction) || (!day.iso && day.date===26 && /Daejeo/i.test(day.stops[index][1]));
       const fromName = day.stops[index-1][1], toName = day.stops[index][1];
       const transit = mode!==WALK;
@@ -433,6 +445,8 @@
           const steps = route.legs?.flatMap(leg=>leg.steps || []) || [];
           const vehicleSteps = steps.filter(step=>step.travelMode===TRANSIT);
           if (bus125 ? vehicleSteps.some(step=>!isRail(step)) : (mode===BUS && vehicleSteps.some(step=>!isBus(step))) || (mode===TRAIN && vehicleSteps.some(step=>!isRail(step)))) continue;
+          const mixed=/\bbus\b/i.test(instruction) && /subway|train|kereta|metro|line\s*\d/i.test(instruction) && /\+|\band\b|\blalu\b/i.test(instruction);
+          if (mixed && !bus125 && (!vehicleSteps.some(isBus) || !vehicleSteps.some(isRail))) continue;
           if (!bus125 && busNumbers.some(number=>!vehicleSteps.some(step=>isBus(step) && lineNames(step).some(name=>norm(name).split(/\s+/).includes(number.toLowerCase()))))) continue;
           const matchingRail = number=>vehicleSteps.some(step=>trainMatches(step,new RegExp(`^(?:line\\s*)?${number}$|\\bline\\s*${number}\\b|${number}호선`,'i')));
           if (railNumbers.length && (/\d\s*\/\s*(?:line\s*)?\d/i.test(instruction)?!railNumbers.some(matchingRail):!railNumbers.every(matchingRail))) continue;
@@ -467,7 +481,9 @@
               if (!rail && KTX_LINE.test(names) && (step.path?.length || 0)<20) return null;
             }
             if (!rail && !usablePath(step.path,step.distanceMeters)) return null;
-            return {...(rail || {path:step.path,kind,source:'Google Routes',line:line?.shortName || line?.name}),reference:scheduled,
+            const type=lineType(step);
+            const styleKey=/SUBWAY|METRO/.test(type)?'SUBWAY':/TRAM|LIGHT_RAIL/.test(type)?'TRAM':undefined;
+            return {...(rail || {path:step.path,kind,source:'Google Routes',line:line?.shortName || line?.name}),styleKey,reference:scheduled,
               alternative:bus125?'Bus 125 has been discontinued. This is a subway alternative.':null};
           });
           if (paths.length && paths.every(Boolean) && distanceBetween(origin,paths[0].path[0])<=150 && distanceBetween(destination,paths.at(-1).path.at(-1))<=150 &&
@@ -484,7 +500,7 @@
 
     async function checkDirections(day,configs,service,isCurrent=()=>true,onProgress=()=>{}) {
       const results = new Map(), issues = new Map();
-      const pending = configs.flatMap((config,i)=>config && config!==FLIGHT?[i+1]:[]);
+      const pending = configs.flatMap((config,i)=>config && config!==FLIGHT && (!service.only || service.only.has(i+1))?[i+1]:[]);
       const total = pending.length;
       let done = 0;
       onProgress(done,total);
@@ -501,13 +517,13 @@
     }
 
     // Day changes and PDF previews use bundled shapes or the local snapshot.
-    // Sync also uses local routes; only the itinerary is fetched from Google Sheets.
+    // Only manual sync can refresh changed routes or look up changed stops.
     const previewService = {preview:true,quota:false};
     function loadDirections(dayIndex) {
       if (routingResults.has(dayIndex)) return Promise.resolve();
       if (routingJobs.has(dayIndex)) return routingJobs.get(dayIndex);
       const generation = syncGeneration;
-      const job=checkDirections(days[dayIndex],sections[dayIndex],previewService,()=>generation===syncGeneration,(done,total)=>{
+      const job = checkDirections(days[dayIndex],sections[dayIndex],previewService,()=>generation===syncGeneration,(done,total)=>{
         routingProgress.set(dayIndex,[done,total]);
         if (current===dayIndex) updateRouteLoading();
       }).then(({results,issues})=>{
@@ -539,7 +555,7 @@
       const actual = results && eligible-(issues?.size || 0);
       const usesOSM = results && [...results.values()].some(parts=>parts?.some(part=>part.source.includes('OpenStreetMap')));
       const status = $('routing-status');
-      status.textContent = !mainMap?'waiting for map':!results?'checking routes…':`${actual}/${eligible} verified`;
+      status.textContent = !mainMap?'waiting for map':!results?'checking routes…':`${actual}/${eligible} without reported route issues`;
       if (results && issues?.size) status.append(` · ${results.size}/${eligible} routes shown`);
       if (results && cachedSnapshot) status.append(' · cached');
       updateRouteLoading();
@@ -634,6 +650,8 @@
 
     function travelMode(hint) {
       if (/flight|penerbangan|airways/.test(hint)) return FLIGHT;
+      if (/\btaxi\b|\btaksi\b/.test(hint) && !/bus|subway|train|kereta/.test(hint)) return TAXI;
+      if (/\bbus\b/.test(hint) && /subway|train|kereta|metro|ktx|arex/.test(hint)) return TRANSIT;
       if (/ktx/.test(hint)) return [TRAIN,null,KTX_LINE];
       if (/arex/.test(hint)) return [TRAIN,null,AREX_LINE];
       if (/\bbusan\s+subway\s+line\s+1\b/.test(hint) && !/\bbus\s+\d|\+\s*line/.test(hint)) return [TRAIN,null,LINE_1];
@@ -737,6 +755,12 @@
       };
     }
 
+    function syncLegKey(day, configs, index) {
+      const from=day.stops[index-1], to=day.stops[index];
+      const [kind,time,line,maxStops]=Array.isArray(configs[index-1])?configs[index-1]:[configs[index-1]];
+      return JSON.stringify([from[2],to[2],kind,time,line?.source,maxStops,norm(to[4]?.transport || to[4]?.vendor),norm(to[4]?.remarks)]);
+    }
+
     async function synchronize() {
       const button = $('sync-button'), status = $('sync-status');
       if (location.protocol==='file:') { status.textContent='Sync is available on the deployed site or a local server.'; return; }
@@ -748,25 +772,62 @@
         const groups = readSheet(data.rows || parseCSV(data.csv));
         const updated = groups.map(buildDay);
         if (updated.some(result=>!result.day.stops.length)) throw new Error('At least one date has no stops to display.');
-        status.textContent = 'Matching local routes…';
-        const checked = [];
-        for (const {day,sections:configs} of updated) {
-          checked.push(await checkDirections(day,configs,previewService));
-        }
         const activeISO = days[current].iso || `2027-03-${days[current].date}`;
+        const canRefresh=!!mainMap && typeof window.google?.maps?.importLibrary==='function';
+        if (canRefresh) {
+          status.textContent='Locating changed stops…';
+          const jobs=updated.flatMap(({day})=>day.stops.filter(stop=>!stop[2]).map(stop=>({stop,day})));
+          jobs.sort((a,b)=>Number(b.day.iso===activeISO)-Number(a.day.iso===activeISO));
+          for (const {stop,day} of jobs.filter(({stop})=>stop[4].query && !/^(?:hotel|restaurant|restoran|airport|area|tbd)\b/i.test(stop[4].query)).slice(0,8)) {
+            const place=await lookupPlace(stop[4].query,`${day.date<=27?'Busan':'Seoul'} South Korea`);
+            if (place) {stop[2]=place.position; stop[3]=true; stop[4].photo=place.photo; stop[4].livePosition=true;}
+          }
+        }
+        status.textContent = 'Matching routes and refreshing changed segments…';
+        const service={preview:false,quota:false};
+        let budget=16;
+        const checked = [];
+        const order=updated.map((_,index)=>index).sort((a,b)=>Number(updated[b].day.iso===activeISO)-Number(updated[a].day.iso===activeISO));
+        for (const i of order) {
+          const {day,sections:configs}=updated[i];
+          const local=await checkDirections(day,configs,previewService);
+          const oldIndex=days.findIndex(old=>(old.iso || `2027-03-${old.date}`)===day.iso);
+          const previous=new Map();
+          if (oldIndex>=0) for (const [index,parts] of routingResults.get(oldIndex) || []) {
+            previous.set(syncLegKey(days[oldIndex],sections[oldIndex],index),{parts,issue:routingIssues.get(oldIndex)?.get(index)});
+          }
+          const only=new Set();
+          configs.forEach((config,j)=>{
+            const index=j+1, kept=previous.get(syncLegKey(day,configs,index));
+            if (kept && (!local.results.has(index) || !kept.issue)) {
+              local.results.set(index,kept.parts);
+              if (kept.issue) local.issues.set(index,kept.issue); else local.issues.delete(index);
+            }
+            const [mode,hour]=Array.isArray(config)?config:[config];
+            if (canRefresh && budget>0 && !kept && local.issues.has(index) && day.stops[j][2] && day.stops[index][2] && mode!=='unresolved' &&
+                ([WALK,TAXI].includes(mode) || transitDate(day,hour || day.stops[j][0]))) {only.add(index); budget--;}
+          });
+          if (only.size && !service.quota) {
+            const scoped={...service,only};
+            const fresh=await checkDirections(day,configs,scoped);
+            service.quota ||= scoped.quota;
+            fresh.results.forEach((parts,index)=>{local.results.set(index,parts); local.issues.delete(index);});
+          }
+          checked[i]=local;
+        }
         syncGeneration++; routingResults.clear(); routingJobs.clear(); routingIssues.clear(); routingProgress.clear();
         days=updated.map(result=>result.day); budgets=updated.map(result=>result.totals);
         stopPhotos=updated.map(result=>result.photos); sections=updated.map(result=>result.sections);
         checked.forEach(({results,issues},i)=>{routingResults.set(i,results); routingIssues.set(i,issues);});
         const cacheSaved = saveSnapshot(); cachedSnapshot = false;
         renderDates(); setDay(Math.max(0,days.findIndex(day=>day.iso===activeISO)));
-        status.textContent = `Itinerary synced · paths use local data; transit schedules are not verified${cacheSaved?'':' · changes could not be cached'}`;
+        status.textContent = `Itinerary synced · ${routingResults.get(current)?.size || 0} ground segments mapped for this date. Check departure times with the operators.${cacheSaved?'':' Changes could not be cached.'}`;
       } catch (error) { status.textContent = `${error.message} The previous itinerary is still displayed.`; }
       finally { button.disabled=false; syncLoading=''; updateRouteLoading(); }
     }
 
     function routeStyleKey(kind,line) {
-      return kind===TRAIN && KTX_LINE.test(line || '')?'KTX':kind===TRAIN && AREX_LINE.test(line || '')?'AREX':kind;
+      return kind===TRAIN && KTX_LINE.test(line || '')?'KTX':kind===TRAIN && AREX_LINE.test(line || '')?'AREX':kind===TRAIN && /subway|metro/i.test(line || '')?'SUBWAY':kind;
     }
 
     function saveSnapshot() {
@@ -774,17 +835,21 @@
       // persist coordinates only (not timetable, provider line names or Places photos).
       const cleanDays = days.map(day=>({...day,stops:day.stops.map(([hour,name,position,approx,details])=>{
         if (!details) return [hour,name,position,approx];
-        const {photo,...sheetDetails} = details;
-        return [hour,name,position,approx,sheetDetails];
+        const {photo,livePosition,...sheetDetails} = details;
+        return [hour,name,livePosition?null:position,approx,sheetDetails];
       })}));
       const constraints = new Map([[KTX_LINE,'KTX'],[AREX_LINE,'AREX'],[LINE_1,'BUSAN1']]);
       return writeLocal(snapshotKey,{language:'en',saved:Date.now(),days:cleanDays,budgets,stopPhotos,
         sections:sections.map(configs=>configs.map(config=>Array.isArray(config)?[config[0],config[1],constraints.get(config[2]) || null,config[3]]:config)),
-        routes:[...routingResults].map(([day,result])=>[day,[...result].map(([i,parts])=>[i,parts.map(part=>({
+        routes:[...routingResults].map(([day,result])=>[day,[...result].filter(([i,parts])=>!days[day].stops[i][4]?.livePosition && !days[day].stops[i-1][4]?.livePosition && parts.every(part=>part.source.includes('OpenStreetMap'))).map(([i,parts])=>[i,parts.map(part=>({
           path:part.path.map(p=>[coordValue(p,'lat'),coordValue(p,'lng')]),kind:part.kind,styleKey:routeStyleKey(part.kind,part.line),
           source:part.osmId || part.source.includes('OpenStreetMap') ? part.source : 'Google Routes · cached route geometry',osmId:part.osmId,
           line:part.osmId ? part.line : undefined
-         }))])]),issues:[...routingIssues].map(([day,issues])=>[day,[...issues]])});
+         }))])]),issues:[...routingResults].map(([day,routes])=>{
+           const issues=new Map(routingIssues.get(day));
+           for (const [i,parts] of routes) if (days[day].stops[i][4]?.livePosition || days[day].stops[i-1][4]?.livePosition || parts.some(part=>!part.source.includes('OpenStreetMap'))) issues.set(i,'Live path is not kept between visits. Sync to refresh.');
+           return [day,[...issues]];
+         })});
     }
 
     // Older snapshots include generated Indonesian labels alongside unmodified sheet rows.
@@ -938,7 +1003,10 @@
         label.textContent = value===null?`${currency}: —`:`${symbol}${numbers.format(value)}`;
         return label;
       }));
-      const items = [[WALK,'Walking'],[TRAIN,'Train / subway →'],[BUS,'Bus']];
+      const items = [[WALK,'Walking'],[TRAIN,'Train →'],['SUBWAY','Subway →'],[BUS,'Bus']];
+      const styles = new Set([...(routingResults.get(index)?.values() || [])].flat().map(part=>part.styleKey || routeStyleKey(part.kind,part.line)));
+      if (styles.has(TAXI)) items.push([TAXI,'Taxi']);
+      if (styles.has('TRAM')) items.push(['TRAM','Tram →']);
       if (sections[index].some(config=>Array.isArray(config) && config[2]===AREX_LINE)) items.push(['AREX','AREX']);
       if (sections[index].some(config=>Array.isArray(config) && config[2]===KTX_LINE)) items.push(['KTX','KTX Gyeongbu']);
       items.push(['reverse','Opposite direction on the same line →']);
@@ -1076,7 +1144,7 @@
         if (offsets?.some(Boolean)) state.railOffsets.push({path,offsets,polylines});
         route.addListener('click',event=>{
           const content = document.createElement('span');
-          const mode = {[WALK]:'Walking',[TRAIN]:'Train / subway',[BUS]:'Bus'}[kind];
+          const mode = {[WALK]:'Walking',[TRAIN]:'Train / subway',[BUS]:'Bus',[TAXI]:'Taxi'}[kind];
           content.textContent = `#${index} → #${index+1} · ${[mode,line,source,reference,alternative].filter(Boolean).join(' · ')}`;
           if (osmId) content.append(' · ',externalLink(`https://www.openstreetmap.org/relation/${osmId}`,'View rail line ↗'));
           const naver = naverRouteLink(index);
@@ -1230,7 +1298,7 @@
       return indexes.map(i=>{
         const day=days[i], results=routingResults.get(i), issues=routingIssues.get(i);
         const parts=[...(results || [])].flatMap(([to,segments])=>segments.map(part=>({
-          ...part,kind:routeStyleKey(part.kind,part.line),from:to,to:to+1,
+          ...part,kind:part.styleKey || routeStyleKey(part.kind,part.line),from:to,to:to+1,
           path:part.path.map(p=>[coordValue(p,'lat'),coordValue(p,'lng')])
         })));
         sections[i].forEach((mode,j)=>{
